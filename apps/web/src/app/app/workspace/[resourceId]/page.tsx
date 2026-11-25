@@ -39,6 +39,7 @@ import type {
 } from '@pears/shared';
 import { PearsLogo } from '@/components/PearsLogo';
 import { SensoryBar } from '@/components/SensoryBar';
+import { LanguageToggle } from '@/components/LanguageToggle';
 import { AuthModal } from '@/components/AuthModal';
 import { ArtifactCanvas } from '@/components/ArtifactCanvas';
 import { SourceViewer, type SourceJumpTarget } from '@/components/SourceViewer';
@@ -83,7 +84,7 @@ export default function WorkspacePage() {
   const params = useParams<{ resourceId: string }>();
   const searchParams = useSearchParams();
   const resourceId = decodeURIComponent(params?.resourceId || '');
-  const { prefs } = useAccessibility();
+  const { prefs, locale, effectiveAiLanguage, copy } = useAccessibility();
   const { user } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [jumpTarget, setJumpTarget] = useState<SourceJumpTarget | null>(null);
@@ -169,12 +170,14 @@ export default function WorkspacePage() {
   const userTurnCount = session?.messages.filter((m) => m.role === 'user').length ?? 0;
 
   const buildContext = (): HarnessContext => ({
-    resourceTitle: session?.title || 'Study Material',
+    resourceTitle: session?.title || (effectiveAiLanguage === 'ja' ? '学習教材' : 'Study Material'),
     resourceContent: session?.content || '',
     readingLevel,
     verbosity: prefs.verbosity,
     ttsVoice: prefs.ttsVoice,
     userTurnCount,
+    outputLanguage: effectiveAiLanguage,
+    furiganaAssist: prefs.furiganaAssist,
   });
 
   const handleTriggerFormat = async (format: OutputFormat, extraInstruction = '') => {
@@ -186,7 +189,7 @@ export default function WorkspacePage() {
     const userMsg: WorkspaceMessage = {
       id: `m_${Date.now().toString(36)}`,
       role: 'user',
-      text: extraInstruction || `Format: ${format.replace('_', ' ')}`,
+      text: extraInstruction || `${copy.workspace.chips[format]}`,
       inferenceSource: 'none',
       createdAt: new Date().toISOString(),
     };
@@ -357,15 +360,13 @@ export default function WorkspacePage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center pears-bg px-6 text-center pears-text">
         <PearsLogo size={32} className="mb-4 pears-text" />
-        <p className="text-base font-semibold pears-text">Resource not found</p>
-        <p className="mt-1.5 text-xs pears-text-muted">
-          Drop a YouTube lecture, PDF, or live note on the home screen to start.
-        </p>
+        <p className="text-base font-semibold pears-text">{copy.workspace.notFound}</p>
+        <p className="mt-1.5 text-xs pears-text-muted">{copy.workspace.notFoundSub}</p>
         <Link
           href="/"
           className="mt-5 inline-flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-xs font-medium text-white"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
+          <ArrowLeft className="h-3.5 w-3.5" /> {copy.workspace.backHome}
         </Link>
       </div>
     );
@@ -384,19 +385,19 @@ export default function WorkspacePage() {
 
   const sourceTabLabel =
     session.sourceType === 'youtube'
-      ? 'Watch Video'
+      ? copy.workspace.watchVideo
       : session.sourceType === 'pdf'
-        ? 'Read PDF'
+        ? copy.workspace.readPdf
         : session.sourceType === 'live_recording'
-          ? 'Audio & Notes'
-          : 'Source';
+          ? copy.workspace.audioNotes
+          : copy.workspace.source;
 
   return (
     <div className="flex h-screen flex-col overflow-hidden pears-bg pears-text">
       {/* Single Minimal Top Bar */}
       <header className="flex h-14 flex-shrink-0 items-center justify-between gap-3 border-b pears-border pears-bg px-4">
         <div className="flex min-w-0 items-center gap-2.5">
-          <Link href="/" className="flex items-center gap-2" title="Back to Home">
+          <Link href="/" className="flex items-center gap-2" title={copy.workspace.backHome}>
             <PearsLogo size={22} className="pears-text" />
           </Link>
           <span className="text-gray-300">/</span>
@@ -415,7 +416,7 @@ export default function WorkspacePage() {
               className="inline-flex items-center gap-1.5 rounded-lg border pears-border pears-card px-2.5 py-1.5 text-xs font-medium pears-text-body hover:opacity-80"
             >
               <PanelLeftOpen className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Input</span>
+              <span className="hidden sm:inline">{copy.workspace.inputBtn}</span>
             </button>
           )}
 
@@ -429,7 +430,7 @@ export default function WorkspacePage() {
               className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-medium text-white"
             >
               <PanelRightOpen className="h-3.5 w-3.5" />
-              <span>Output ({session.artifacts.length})</span>
+              <span>{copy.workspace.outputBtn(session.artifacts.length)}</span>
             </button>
           )}
 
@@ -439,10 +440,12 @@ export default function WorkspacePage() {
             aria-label="Reading level"
             className="hidden rounded-lg border pears-border pears-card px-2.5 py-1.5 text-xs font-medium pears-text sm:block"
           >
-            <option value="everyday">Everyday</option>
-            <option value="high_school">High School</option>
-            <option value="university">University</option>
+            <option value="everyday">{copy.workspace.readingLevels.everyday}</option>
+            <option value="high_school">{copy.workspace.readingLevels.high_school}</option>
+            <option value="university">{copy.workspace.readingLevels.university}</option>
           </select>
+
+          <LanguageToggle />
 
           <button
             type="button"
@@ -454,7 +457,7 @@ export default function WorkspacePage() {
             }`}
           >
             <BookMarked className="h-3.5 w-3.5" />
-            {savedNotice ? 'Saved' : user ? 'Save' : 'Sign in to save'}
+            {savedNotice ? copy.workspace.saved : user ? copy.workspace.save : copy.workspace.signInToSave}
           </button>
 
           <SensoryBar />
@@ -483,7 +486,7 @@ export default function WorkspacePage() {
                   }`}
                 >
                   <MessageSquare className="h-3 w-3" />
-                  Chat
+                  {copy.workspace.chatTab}
                 </button>
                 <button
                   type="button"
@@ -564,10 +567,10 @@ export default function WorkspacePage() {
                           <FileText className="h-4 w-4 text-blue-600" />
                         )}
                         {session.sourceType === 'youtube'
-                          ? 'Open YouTube video player'
-                          : 'Open PDF reader'}
+                          ? copy.workspace.openYoutube
+                          : copy.workspace.openPdf}
                       </span>
-                      <span className="text-[11px] pears-text-muted">View →</span>
+                      <span className="text-[11px] pears-text-muted">{copy.workspace.viewArrow}</span>
                     </button>
                   )}
 
@@ -578,7 +581,11 @@ export default function WorkspacePage() {
                     </div>
                     <div className="flex-1 space-y-3">
                       <p className="text-sm font-medium pears-text">
-                        Ready. Choose how you want <span className="underline decoration-gray-300 underline-offset-4">{session.title}</span> transformed:
+                        {copy.workspace.readyPromptPrefix}
+                        <span className="underline decoration-gray-300 underline-offset-4">
+                          {session.title}
+                        </span>
+                        {copy.workspace.readyPromptSuffix}
                       </p>
 
                       {/* Clean Clickable Template Format Chips */}
@@ -594,7 +601,7 @@ export default function WorkspacePage() {
                               className="inline-flex items-center gap-1.5 rounded-lg border pears-border pears-card px-3 py-1.5 text-xs font-medium pears-text-body transition-all hover:border-gray-900 hover:pears-text disabled:opacity-45"
                             >
                               <Icon className="h-3.5 w-3.5 pears-text-muted" />
-                              {chip.label}
+                              {copy.workspace.chips[chip.id]}
                             </button>
                           );
                         })}
@@ -642,13 +649,13 @@ export default function WorkspacePage() {
                                 }}
                                 className="rounded-md border pears-border pears-card px-2 py-0.5 text-[10px] font-medium pears-text hover:border-gray-900"
                               >
-                                Show output →
+                                {copy.workspace.showOutput}
                               </button>
                             )}
                             <span className="inline-flex items-center gap-1 text-[10px] pears-text-muted">
                               {msg.inferenceSource === 'on_device' ? (
                                 <>
-                                  <Cpu className="h-2.5 w-2.5 text-emerald-600" /> On-Device
+                                  <Cpu className="h-2.5 w-2.5 text-emerald-600" /> {copy.workspace.onDevice}
                                 </>
                               ) : (
                                 <>
@@ -666,7 +673,7 @@ export default function WorkspacePage() {
                     <div className="flex gap-3">
                       <Loader2 className="mt-1 h-4 w-4 animate-spin pears-text-muted" />
                       <div className="rounded-2xl rounded-tl-sm border pears-border pears-surface px-3.5 py-2.5 text-xs pears-text-body">
-                        {streamingText || 'Transforming cleanly…'}
+                        {streamingText || copy.workspace.transforming}
                       </div>
                     </div>
                   )}
@@ -679,11 +686,46 @@ export default function WorkspacePage() {
                   {hasArtifacts && (
                     <div className="mb-2 flex gap-1.5 overflow-x-auto no-scrollbar">
                       {[
-                        { label: 'Shorter', fmt: 'bullets' as OutputFormat, p: 'Make this even shorter (3 bullets max)' },
-                        { label: 'Simpler', fmt: 'steps' as OutputFormat, p: 'Explain even more simply with an everyday analogy' },
-                        { label: 'Table', fmt: 'table' as OutputFormat, p: 'Convert this into a compact table' },
-                        { label: 'Diagram', fmt: 'diagram' as OutputFormat, p: 'Turn this into a clean diagram' },
-                        { label: 'Listen', fmt: 'audio' as OutputFormat, p: 'Read this calmly aloud' },
+                        {
+                          label: copy.workspace.refinements.shorter,
+                          fmt: 'bullets' as OutputFormat,
+                          p:
+                            locale === 'ja'
+                              ? 'さらに短く3点以内の箇条書きにしてください'
+                              : 'Make this even shorter (3 bullets max)',
+                        },
+                        {
+                          label: copy.workspace.refinements.simpler,
+                          fmt: 'steps' as OutputFormat,
+                          p:
+                            locale === 'ja'
+                              ? '身近なたとえを使ってさらにやさしく説明してください'
+                              : 'Explain even more simply with an everyday analogy',
+                        },
+                        {
+                          label: copy.workspace.refinements.table,
+                          fmt: 'table' as OutputFormat,
+                          p:
+                            locale === 'ja'
+                              ? '見やすい比較表にまとめてください'
+                              : 'Convert this into a compact table',
+                        },
+                        {
+                          label: copy.workspace.refinements.diagram,
+                          fmt: 'diagram' as OutputFormat,
+                          p:
+                            locale === 'ja'
+                              ? 'シンプルなフローチャート図解にしてください'
+                              : 'Turn this into a clean diagram',
+                        },
+                        {
+                          label: copy.workspace.refinements.listen,
+                          fmt: 'audio' as OutputFormat,
+                          p:
+                            locale === 'ja'
+                              ? '穏やかな音声で読み上げてください'
+                              : 'Read this calmly aloud',
+                        },
                       ].map((chip) => (
                         <button
                           key={chip.label}
@@ -704,7 +746,7 @@ export default function WorkspacePage() {
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
                       disabled={busy}
-                      placeholder="Ask a quick question or pick a format chip…"
+                      placeholder={copy.workspace.chatPlaceholder}
                       className="h-10 flex-1 rounded-xl border pears-border pears-card px-3.5 text-xs pears-text placeholder:opacity-55 focus:border-gray-900 focus:outline-none disabled:opacity-50 sm:text-sm"
                     />
                     <button
@@ -753,7 +795,7 @@ export default function WorkspacePage() {
       <AuthModal
         open={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
-        reason="Sign in to save this study session and keep your work across devices."
+        reason={copy.workspace.signInReason}
         onSuccess={() => {
           if (session) void performSaveToAccount(session);
         }}

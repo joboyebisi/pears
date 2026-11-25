@@ -40,8 +40,20 @@ export type InferenceSource = (typeof INFERENCE_SOURCES)[number];
 export const ACCESSIBILITY_THEMES = ['crisp_light', 'warm_paper', 'calm_dark'] as const;
 export type AccessibilityTheme = (typeof ACCESSIBILITY_THEMES)[number];
 
-export const ACCESSIBILITY_FONTS = ['inter', 'lexend', 'atkinson', 'opendyslexic'] as const;
+export const ACCESSIBILITY_FONTS = [
+  'inter',
+  'lexend',
+  'atkinson',
+  'opendyslexic',
+  'biz_udpgothic',
+] as const;
 export type AccessibilityFont = (typeof ACCESSIBILITY_FONTS)[number];
+
+export const APP_LOCALES = ['en', 'ja'] as const;
+export type AppLocale = (typeof APP_LOCALES)[number];
+
+export const AI_OUTPUT_LANGUAGES = ['auto', 'en', 'ja'] as const;
+export type AiOutputLanguage = (typeof AI_OUTPUT_LANGUAGES)[number];
 
 export const READING_LEVELS = ['everyday', 'high_school', 'university'] as const;
 export type ReadingLevel = (typeof READING_LEVELS)[number];
@@ -55,6 +67,9 @@ export const SourceCitationSchema = z.object({
 export type SourceCitation = z.infer<typeof SourceCitationSchema>;
 
 export const AccessibilityPreferencesSchema = z.object({
+  locale: z.enum(APP_LOCALES).default('en'),
+  aiOutputLanguage: z.enum(AI_OUTPUT_LANGUAGES).default('auto'),
+  furiganaAssist: z.boolean().default(true),
   theme: z.enum(ACCESSIBILITY_THEMES).default('crisp_light'),
   fontFamily: z.enum(ACCESSIBILITY_FONTS).default('inter'),
   lineHeight: z.number().min(1.2).max(2.5).default(1.75),

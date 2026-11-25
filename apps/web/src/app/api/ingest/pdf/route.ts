@@ -37,8 +37,10 @@ function cleanExtractedPageText(raw: string): string {
 }
 
 function countReadableWords(text: string): number {
-  const matches = text.match(/[A-Za-z0-9]{2,}/g);
-  return matches ? matches.length : 0;
+  const latinMatches = text.match(/[A-Za-z0-9]{2,}/g);
+  // Count Japanese Hiragana, Katakana, and CJK Kanji characters (~2 chars ≈ 1 semantic word)
+  const cjkMatches = text.match(/[\u3040-\u30ff\u3400-\u9fff]/g);
+  return (latinMatches ? latinMatches.length : 0) + Math.floor((cjkMatches ? cjkMatches.length : 0) / 2);
 }
 
 async function extractPdfWithGemini(bytes: Uint8Array, filename: string): Promise<string> {
@@ -58,7 +60,7 @@ async function extractPdfWithGemini(bytes: Uint8Array, filename: string): Promis
             },
           },
           {
-            text: `Extract the full readable study text from this PDF ("${filename}") accurately and cleanly.
+            text: `Extract the full readable study text from this PDF ("${filename}") accurately and cleanly in the document's ORIGINAL language (e.g., preserve Japanese as Japanese, English as English).
 CRITICAL RULES:
 1. Prefix EVERY page with an exact marker on its own line: [Page 1], [Page 2], etc., matching the actual PDF page numbers so students can jump directly to each page.
 2. Preserve headings, bullet points, table contents, syllabus dates, and key STEM equations (use clean inline LaTeX like $E = mc^2$ where helpful).

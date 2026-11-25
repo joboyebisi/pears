@@ -27,12 +27,14 @@ import {
   syncNoteToCloud,
 } from '@/lib/storage/local-vault';
 import { useAuth } from '@/lib/firebase/auth-context';
+import { useAccessibility } from '@/lib/accessibility/theme-context';
 import { parsePdfFile } from '@/lib/ingest/pdf-client';
 
 function CaptureHomeInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
+  const { copy } = useAccessibility();
   const initialTab = searchParams.get('tab') === 'record' ? 'record' : 'capture';
 
   const [activeTab, setActiveTab] = useState<'capture' | 'record'>(initialTab);
@@ -139,7 +141,7 @@ function CaptureHomeInner() {
     try {
       const isYoutube = /(youtube\.com|youtu\.be)/i.test(raw) && !raw.includes('\n');
       if (isYoutube) {
-        setStatusLabel('Analyzing YouTube lecture…');
+        setStatusLabel(copy.home.analyzingYoutube);
         const res = await fetch('/api/ingest/youtube', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -164,7 +166,7 @@ function CaptureHomeInner() {
         return;
       }
 
-      setStatusLabel('Opening workspace…');
+      setStatusLabel(copy.home.opening);
       const isAssignment = /\b(assignment|essay|rubric|due|submit|requirements|problem set)\b/i.test(
         raw
       );
@@ -195,7 +197,7 @@ function CaptureHomeInner() {
 
       if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
         sourceType = 'pdf';
-        setStatusLabel(`Extracting text & pages from ${file.name}…`);
+        setStatusLabel(copy.home.extractingPdf);
         const parsed = await parsePdfFile(file);
         title = parsed.title || title;
         text = parsed.extractedText;
@@ -234,22 +236,21 @@ function CaptureHomeInner() {
             {nanoStatus === 'available' ? (
               <>
                 <Cpu className="h-3 w-3 text-emerald-600" />
-                <span>On-Device Gemini Nano</span>
+                <span>{copy.home.nanoBadge}</span>
               </>
             ) : (
               <>
                 <Cloud className="h-3 w-3 text-emerald-600" />
-                <span>Hybrid AI · Gemini 3.8</span>
+                <span>{copy.home.cloudBadge}</span>
               </>
             )}
           </div>
 
           <h1 className="text-balanced text-3xl font-semibold tracking-tighter pears-text sm:text-5xl">
-            What are we learning today?
+            {copy.home.title}
           </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed pears-text-muted">
-            One calm step at a time. Drop a YouTube lecture, PDF, notes, or record live — Pears
-            adapts it to the format that fits your brain.
+            {copy.home.subtitle}
           </p>
         </div>
 
@@ -266,7 +267,7 @@ function CaptureHomeInner() {
               }`}
             >
               <FileText className="h-3.5 w-3.5" />
-              Add Material
+              {copy.home.tabCapture}
             </button>
             <button
               type="button"
@@ -278,7 +279,7 @@ function CaptureHomeInner() {
               }`}
             >
               <Mic className="h-3.5 w-3.5" />
-              Record Live
+              {copy.home.tabRecord}
             </button>
           </div>
         </div>
@@ -296,8 +297,8 @@ function CaptureHomeInner() {
                     void handleCaptureSubmit(e);
                   }
                 }}
-                placeholder="Paste a YouTube link, reading, or assignment..."
-                aria-label="Paste a YouTube link, reading, or assignment"
+                placeholder={copy.home.placeholder}
+                aria-label={copy.home.placeholder}
                 className="w-full resize-none bg-transparent px-1 py-1 text-sm leading-relaxed pears-text placeholder:opacity-50 focus:outline-none"
               />
 
@@ -309,7 +310,7 @@ function CaptureHomeInner() {
               <div className="flex items-center justify-between border-t pears-border pt-3">
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border pears-border pears-surface px-3 py-1.5 text-xs font-medium pears-text-body transition-colors hover:border-gray-300">
                   <Paperclip className="h-3.5 w-3.5" />
-                  <span>{submitting ? 'Reading file…' : 'Upload PDF or file'}</span>
+                  <span>{submitting ? copy.home.readingFile : copy.home.uploadFile}</span>
                   <input
                     type="file"
                     accept=".pdf,.txt,.md,.csv,video/*,audio/*,image/*"
@@ -324,7 +325,7 @@ function CaptureHomeInner() {
                   disabled={submitting || !inputValue.trim()}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-4 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  {submitting ? statusLabel || 'Opening…' : 'Start'}
+                  {submitting ? statusLabel || copy.home.opening : copy.home.start}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -341,13 +342,13 @@ function CaptureHomeInner() {
           <section className="mt-10">
             <div className="mb-3 flex items-center justify-between px-1">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider pears-text-muted">
-                <BookMarked className="h-3 w-3" /> Recent Notes
+                <BookMarked className="h-3 w-3" /> {copy.home.recentNotes}
               </span>
               <Link
                 href="/app/notes"
                 className="text-xs font-medium pears-text-muted hover:underline"
               >
-                All notes →
+                {copy.home.allNotes}
               </Link>
             </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

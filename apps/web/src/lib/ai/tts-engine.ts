@@ -324,11 +324,13 @@ export async function streamSingleSpeakerAudio(
   return pcmChunks.length > 0 ? buildWavFromPcm24kMono16Bit(pcmChunks) : null;
 }
 
-export function speakWithBrowserFallback(text: string, speed = 1.0): void {
+export function speakWithBrowserFallback(text: string, speed = 1.0, lang?: string): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
   const cleanText = text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const utterance = new SpeechSynthesisUtterance(cleanText);
+  const hasJapanese = /[\u3040-\u30ff\u4e00-\u9fff]/.test(cleanText);
+  utterance.lang = lang || (hasJapanese ? 'ja-JP' : 'en-US');
   utterance.rate = Math.min(2, Math.max(0.5, speed));
   window.speechSynthesis.speak(utterance);
 }

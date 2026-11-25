@@ -6,12 +6,15 @@ import { usePathname } from 'next/navigation';
 import { BookMarked, LogOut, User as UserIcon } from 'lucide-react';
 import { PearsLogo } from '@/components/PearsLogo';
 import { SensoryBar } from '@/components/SensoryBar';
+import { LanguageToggle } from '@/components/LanguageToggle';
 import { AuthModal } from '@/components/AuthModal';
 import { useAuth } from '@/lib/firebase/auth-context';
+import { useAccessibility } from '@/lib/accessibility/theme-context';
 
 export function Navbar() {
   const pathname = usePathname();
   const { user, signOut, firebaseReady } = useAuth();
+  const { copy } = useAccessibility();
   const [authOpen, setAuthOpen] = useState(false);
 
   return (
@@ -33,8 +36,10 @@ export function Navbar() {
               }`}
             >
               <BookMarked className="h-3.5 w-3.5" />
-              <span>Notes</span>
+              <span>{copy.nav.notes}</span>
             </Link>
+
+            <LanguageToggle />
 
             <SensoryBar />
 
@@ -42,12 +47,12 @@ export function Navbar() {
               <div className="flex items-center gap-1.5">
                 <span className="hidden items-center gap-1.5 rounded-lg border pears-border px-2.5 py-1.5 text-xs pears-text-body sm:inline-flex">
                   <UserIcon className="h-3 w-3" />
-                  {user.displayName?.split(' ')[0] || user.email?.split('@')[0] || 'Student'}
+                  {user.displayName?.split(' ')[0] || user.email?.split('@')[0] || copy.nav.studentFallback}
                 </span>
                 <button
                   type="button"
                   onClick={() => void signOut()}
-                  title="Sign out"
+                  title={copy.nav.signOut}
                   className="rounded-lg border pears-border p-1.5 pears-text-muted hover:opacity-80"
                 >
                   <LogOut className="h-3.5 w-3.5" />
@@ -60,7 +65,7 @@ export function Navbar() {
                   onClick={() => setAuthOpen(true)}
                   className="rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-gray-800"
                 >
-                  Sign in
+                  {copy.nav.signIn}
                 </button>
               )
             )}

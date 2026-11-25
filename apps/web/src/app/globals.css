@@ -41,15 +41,23 @@
 
 /* Neurodivergent Typography Presets */
 [data-pears-font='lexend'] {
-  --font-pears-body: 'Lexend', 'Inter', system-ui, sans-serif;
+  --font-pears-body: 'Lexend', 'BIZ UDPGothic', 'Inter', system-ui, sans-serif;
 }
 
 [data-pears-font='atkinson'] {
-  --font-pears-body: 'Atkinson Hyperlegible', 'Inter', system-ui, sans-serif;
+  --font-pears-body: 'Atkinson Hyperlegible', 'BIZ UDPGothic', 'Inter', system-ui, sans-serif;
 }
 
 [data-pears-font='opendyslexic'] {
-  --font-pears-body: 'OpenDyslexic', 'Lexend', 'Inter', system-ui, sans-serif;
+  --font-pears-body: 'OpenDyslexic', 'Lexend', 'BIZ UDPGothic', 'Inter', system-ui, sans-serif;
+}
+
+[data-pears-font='biz_udpgothic'] {
+  --font-pears-body: 'BIZ UDPGothic', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Inter', sans-serif;
+}
+
+[data-pears-locale='ja'] {
+  font-feature-settings: 'palt' 1;
 }
 
 [data-pears-spacing='relaxed'] body {

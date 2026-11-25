@@ -5,18 +5,28 @@ import {
   DEFAULT_ACCESSIBILITY_PREFS,
   AccessibilityPreferencesSchema,
   type AccessibilityPreferences,
+  type AppLocale,
 } from '@pears/shared';
+import { PEARS_COPY, type PearsCopy } from '@/lib/i18n/translations';
 
 const STORAGE_KEY = 'pears_accessibility_prefs_v1';
 
 interface AccessibilityContextValue {
   prefs: AccessibilityPreferences;
+  locale: AppLocale;
+  effectiveAiLanguage: 'en' | 'ja';
+  copy: PearsCopy;
+  setLocale: (nextLocale: AppLocale) => void;
   updatePrefs: (patch: Partial<AccessibilityPreferences>) => void;
   resetPrefs: () => void;
 }
 
 const AccessibilityContext = createContext<AccessibilityContextValue>({
   prefs: DEFAULT_ACCESSIBILITY_PREFS,
+  locale: 'en',
+  effectiveAiLanguage: 'en',
+  copy: PEARS_COPY.en,
+  setLocale: () => {},
   updatePrefs: () => {},
   resetPrefs: () => {},
 });
@@ -27,13 +37,40 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
 
   useEffect(() => {
     try {
+      const urlLang = new URLSearchParams(window.location.search).get('lang');
       const saved = localStorage.getItem(STORAGE_KEY);
+      let nextPrefs = DEFAULT_ACCESSIBILITY_PREFS;
+
       if (saved) {
         const parsed = AccessibilityPreferencesSchema.safeParse(JSON.parse(saved));
-        if (parsed.success) setPrefs(parsed.data);
-      } else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        setPrefs((p) => ({ ...p, reducedMotion: true }));
+        if (parsed.success) nextPrefs = parsed.data;
+      } else {
+        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const browserIsJa = (navigator.language || '').toLowerCase().startsWith('ja');
+        nextPrefs = {
+          ...nextPrefs,
+          reducedMotion: prefersReduced,
+          locale: browserIsJa ? 'ja' : 'en',
+          fontFamily: browserIsJa ? 'biz_udpgothic' : 'inter',
+        };
       }
+
+      // Direct shareable link override: e.g. /?lang=ja for University of the Ryukyus collaborators
+      if (urlLang === 'ja' || urlLang === 'en') {
+        nextPrefs = {
+          ...nextPrefs,
+          locale: urlLang,
+          fontFamily:
+            urlLang === 'ja' && nextPrefs.fontFamily === 'inter'
+              ? 'biz_udpgothic'
+              : urlLang === 'en' && nextPrefs.fontFamily === 'biz_udpgothic'
+                ? 'inter'
+                : nextPrefs.fontFamily,
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextPrefs));
+      }
+
+      setPrefs(nextPrefs);
     } catch {
       // Keep defaults
     }
@@ -41,6 +78,8 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
 
   useEffect(() => {
     const root = document.documentElement;
+    root.lang = prefs.locale;
+    root.dataset.pearsLocale = prefs.locale;
     root.dataset.pearsTheme = prefs.theme;
     root.dataset.pearsFont = prefs.fontFamily;
     root.dataset.pearsSpacing = prefs.letterSpacing;
@@ -68,6 +107,31 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     });
   }, []);
 
+  const setLocale = useCallback(
+    (nextLocale: AppLocale) => {
+      setPrefs((prev) => {
+        const nextFont =
+          nextLocale === 'ja' && prev.fontFamily === 'inter'
+            ? 'biz_udpgothic'
+            : nextLocale === 'en' && prev.fontFamily === 'biz_udpgothic'
+              ? 'inter'
+              : prev.fontFamily;
+        const next: AccessibilityPreferences = {
+          ...prev,
+          locale: nextLocale,
+          fontFamily: nextFont,
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore storage errors
+        }
+        return next;
+      });
+    },
+    []
+  );
+
   const resetPrefs = useCallback(() => {
     setPrefs(DEFAULT_ACCESSIBILITY_PREFS);
     try {
@@ -77,8 +141,21 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     }
   }, []);
 
+  const effectiveAiLanguage: 'en' | 'ja' =
+    prefs.aiOutputLanguage === 'auto' ? prefs.locale : prefs.aiOutputLanguage;
+
   return (
-    <AccessibilityContext.Provider value={{ prefs, updatePrefs, resetPrefs }}>
+    <AccessibilityContext.Provider
+      value={{
+        prefs,
+        locale: prefs.locale,
+        effectiveAiLanguage,
+        copy: PEARS_COPY[prefs.locale],
+        setLocale,
+        updatePrefs,
+        resetPrefs,
+      }}
+    >
       {children}
       {prefs.readingRuler && (
         <div

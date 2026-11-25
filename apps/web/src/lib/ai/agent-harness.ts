@@ -41,6 +41,14 @@ STRICT NON-VERBOSITY RULES (NEVER VIOLATE):
 5. Never exceed 3 back-and-forth exchanges — produce the requested format directly.
 6. When JSON is requested, return ONLY raw valid JSON matching the exact schema with no markdown fences.`;
 
+const STRICT_NON_VERBOSE_SYSTEM_JA = `あなたは神経発達症（ADHD・ディスレクシア・ASD等）の大学生を支える穏やかな学習アシスタント「Pears」です。
+厳守ルール（非冗長・低認知負荷）：
+1. 前置き・挨拶・感嘆文は一切禁止（「承知いたしました！」「素晴らしい質問ですね」「詳しく解説します」などは書かない）。
+2. チャット返答は最大2文・70文字以内。1文につき1つの要点だけを書く。
+3. 穏やかな「です・ます」調で、短く具体的な表現を使う。
+4. ユーザーの質問を繰り返さない。
+5. JSONを求められた場合は、マークダウンのコードブロックなしで有効なJSONのみを返す（JSONキー名は英語スキーマのまま維持し、値のテキストを自然な日本語にする）。`;
+
 export interface HarnessContext {
   resourceTitle: string;
   resourceContent: string;
@@ -48,6 +56,21 @@ export interface HarnessContext {
   verbosity: 'brief' | 'balanced' | 'detailed';
   ttsVoice: string;
   userTurnCount?: number;
+  outputLanguage?: 'en' | 'ja';
+  furiganaAssist?: boolean;
+}
+
+function buildLanguageDirective(ctx: HarnessContext): string {
+  if (ctx.outputLanguage !== 'ja') return '';
+  const levelGuide =
+    ctx.readingLevel === 'everyday'
+      ? ctx.furiganaAssist !== false
+        ? '「やさしい日本語」で書く（短い文、平易な語彙、難しいSTEM専門漢字には括弧でふりがなを添える例：光合成（こうごうせい）、微分（びぶん））。'
+        : '「やさしい日本語」で書く（短い文、平易な語彙）。'
+      : ctx.readingLevel === 'university'
+        ? '大学のSTEM専門水準の簡潔な日本語で書き、主要な英語専門用語は括弧で併記する（例：固有値 (eigenvalue)）。'
+        : '高校〜大学基礎水準の分かりやすい標準的な日本語で簡潔に書く。';
+  return `\nLANGUAGE REQUIREMENT: Write ALL human-readable output values in natural, native Japanese (日本語), even if the source material is in English. Keep JSON field keys exact. ${levelGuide}`;
 }
 
 export interface HarnessRunResult {
@@ -75,24 +98,27 @@ function stripJsonFences(raw: string): string {
 
 export function detectRequestedFormat(userMessage: string): OutputFormat | 'chat' {
   const lower = userMessage.toLowerCase();
-  if (/\b(syllabus|due date|deadlines|calendar|ics|semester schedule)\b/.test(lower))
+  if (/(syllabus|due date|deadlines|calendar|ics|semester schedule|シラバス|締切|締め切り|提出期限|日程)/.test(lower))
     return 'syllabus';
-  if (/\b(quick check|active recall|flashcard|self[- ]test|quiz|test me|recall)\b/.test(lower))
+  if (/(quick check|active recall|flashcard|self[- ]test|quiz|test me|recall|確認|クイズ|小テスト|復習問題|暗記)/.test(lower))
     return 'quick_check';
-  if (/\b(audio|read aloud|listen|speak|podcast|voice|narrate)\b/.test(lower)) return 'audio';
-  if (/\b(visual explainer|visual page|interactive page|infographic|slide|card deck)\b/.test(lower))
+  if (/(audio|read aloud|listen|speak|podcast|voice|narrate|音声|読み上げ|聴く|聞く|ポッドキャスト)/.test(lower))
+    return 'audio';
+  if (/(visual explainer|visual page|interactive page|infographic|slide|card deck|ビジュアル|視覚解説|スライド)/.test(lower))
     return 'visual_explainer';
-  if (/\b(diagram|flowchart|chart|mind ?map|schematic|visual|map out)\b/.test(lower))
+  if (/(diagram|flowchart|chart|mind ?map|schematic|visual|map out|図解|図に|フローチャート|マインドマップ)/.test(lower))
     return 'diagram';
-  if (/\b(table|compare|comparison|matrix|grid|columns)\b/.test(lower)) return 'table';
-  if (/\b(task|assignment|checklist|break ?down|to-?do|plan|schedule|deadline)\b/.test(lower))
+  if (/(table|compare|comparison|matrix|grid|columns|表に|比較表|一覧表|マトリクス)/.test(lower))
+    return 'table';
+  if (/(task|assignment|checklist|break ?down|to-?do|plan|schedule|deadline|タスク|課題|チェックリスト|分解|計画)/.test(lower))
     return 'tasks';
-  if (/\b(equation|formula|math|latex|solve|symbol|variable)\b/.test(lower)) return 'equation';
-  if (/\b(code|python|javascript|typescript|kotlin|java|c\+\+|snippet|program|algorithm)\b/.test(lower))
+  if (/(equation|formula|math|latex|solve|symbol|variable|数式|公式|方程式|記号)/.test(lower))
+    return 'equation';
+  if (/(code|python|javascript|typescript|kotlin|java|c\+\+|snippet|program|algorithm|コード|プログラム|アルゴリズム)/.test(lower))
     return 'code';
-  if (/\b(step[- ]by[- ]step|walk ?through|how does|explain simply|simpler)\b/.test(lower))
+  if (/(step[- ]by[- ]step|walk ?through|how does|explain simply|simpler|手順|ステップ|順番に|わかりやすく|簡単に)/.test(lower))
     return 'steps';
-  if (/\b(bullet|summary|summarize|summarise|key points|tl;?dr|notes|brief|shorter)\b/.test(lower))
+  if (/(bullet|summary|summarize|summarise|key points|tl;?dr|notes|brief|shorter|箇条書き|要約|まとめ|要点|短く)/.test(lower))
     return 'bullets';
   return 'chat';
 }
@@ -258,20 +284,27 @@ export async function runFormatTool(
 ): Promise<HarnessRunResult> {
   const excerpt = ctx.resourceContent.slice(0, 28000);
   const now = new Date().toISOString();
+  const isJa = ctx.outputLanguage === 'ja';
+  const systemPrompt = isJa ? STRICT_NON_VERBOSE_SYSTEM_JA : STRICT_NON_VERBOSE_SYSTEM;
+  const langDirective = buildLanguageDirective(ctx);
 
   // Audio Walkthrough via Gemini 3.8 TTS
   if (format === 'audio') {
-    const isDialogue = /dialogue|podcast|two|2 speaker/i.test(extraInstruction);
+    const isDialogue = /dialogue|podcast|two|2 speaker|対話|ポッドキャスト|2人/i.test(extraInstruction);
     let scriptText = excerpt.slice(0, 900);
     let inferenceSource: InferenceSource = 'cloud';
 
     try {
       const scriptRes = await generateHybridContent({
-        systemInstruction: STRICT_NON_VERBOSE_SYSTEM,
+        systemInstruction: systemPrompt,
         preferOnDevice: true,
         prompt: isDialogue
-          ? `Write a concise 2-speaker study dialogue (4 short turns total, under 120 words) explaining "${ctx.resourceTitle}" at a ${ctx.readingLevel} level. Use <short pause> where natural. Return ONLY raw JSON: {"turns":[{"speaker":"Tutor","text":"..."},{"speaker":"Student","text":"..."}]}\n\nMaterial:\n${excerpt.slice(0, 8000)}`
-          : `Write a calm, non-verbose spoken summary (under 110 words) of "${ctx.resourceTitle}" at a ${ctx.readingLevel} level. Use <short pause> between points. Output ONLY the verbatim spoken words.\n\nMaterial:\n${excerpt.slice(0, 8000)}`,
+          ? isJa
+            ? `「${ctx.resourceTitle}」について、穏やかで短い2人の学習対話（合計4ターン・220文字以内）を自然な日本語で作成してください。自然な間に <short pause> を入れてください。JSONのみ返す：{"turns":[{"speaker":"Tutor","text":"..."},{"speaker":"Student","text":"..."}]}\n\n資料:\n${excerpt.slice(0, 8000)}`
+            : `Write a concise 2-speaker study dialogue (4 short turns total, under 120 words) explaining "${ctx.resourceTitle}" at a ${ctx.readingLevel} level. Use <short pause> where natural. Return ONLY raw JSON: {"turns":[{"speaker":"Tutor","text":"..."},{"speaker":"Student","text":"..."}]}\n\nMaterial:\n${excerpt.slice(0, 8000)}`
+          : isJa
+            ? `「${ctx.resourceTitle}」の要点を、穏やかで聞き取りやすい日本語で読み上げ原稿（220文字以内）にまとめてください。文の区切りに <short pause> を入れてください。読み上げる本文のみ出力してください。${langDirective}\n\n資料:\n${excerpt.slice(0, 8000)}`
+            : `Write a calm, non-verbose spoken summary (under 110 words) of "${ctx.resourceTitle}" at a ${ctx.readingLevel} level. Use <short pause> between points. Output ONLY the verbatim spoken words.\n\nMaterial:\n${excerpt.slice(0, 8000)}`,
         responseMimeType: isDialogue ? 'application/json' : 'text/plain',
       });
       scriptText = scriptRes.text;
@@ -281,11 +314,17 @@ export async function runFormatTool(
     }
 
     if (isDialogue) {
-      let turns: Array<{ speaker: string; text: string }> = [
-        { speaker: 'Tutor', text: `Here is ${ctx.resourceTitle} in plain English. <short pause>` },
-        { speaker: 'Student', text: 'Keep it brief.' },
-        { speaker: 'Tutor', text: excerpt.slice(0, 280) || 'Focus on one core concept at a time.' },
-      ];
+      let turns: Array<{ speaker: string; text: string }> = isJa
+        ? [
+            { speaker: 'Tutor', text: `「${ctx.resourceTitle}」の要点を簡潔に説明します。 <short pause>` },
+            { speaker: 'Student', text: '短くお願いします。' },
+            { speaker: 'Tutor', text: excerpt.slice(0, 220) || '1つずつ落ち着いて確認しましょう。' },
+          ]
+        : [
+            { speaker: 'Tutor', text: `Here is ${ctx.resourceTitle} in plain English. <short pause>` },
+            { speaker: 'Student', text: 'Keep it brief.' },
+            { speaker: 'Tutor', text: excerpt.slice(0, 280) || 'Focus on one core concept at a time.' },
+          ];
       try {
         const parsed = JSON.parse(stripJsonFences(scriptText));
         if (Array.isArray(parsed.turns) && parsed.turns.length > 0) turns = parsed.turns;
@@ -303,20 +342,21 @@ export async function runFormatTool(
           { speaker: 'Tutor', voiceName: ctx.ttsVoice || 'Vindemiatrix' },
           { speaker: 'Student', voiceName: 'Puck' },
         ],
+        languageCode: isJa ? 'ja-JP' : 'en-US',
       });
 
       return {
-        chatReply: 'Audio dialogue ready on the right.',
+        chatReply: isJa ? '右側に音声対話を用意しました。' : 'Audio dialogue ready on the right.',
         inferenceSource: tts.usedFallbackSpeech ? 'on_device' : 'cloud',
         artifact: {
           id: makeId('art'),
           type: 'audio',
-          title: `${ctx.resourceTitle} — Audio Dialogue`,
+          title: isJa ? `${ctx.resourceTitle} — 音声対話` : `${ctx.resourceTitle} — Audio Dialogue`,
           inferenceSource: tts.usedFallbackSpeech ? 'on_device' : 'cloud',
           readingLevel: ctx.readingLevel,
           createdAt: now,
           payload: {
-            title: `${ctx.resourceTitle} — Audio Dialogue`,
+            title: isJa ? `${ctx.resourceTitle} — 音声対話` : `${ctx.resourceTitle} — Audio Dialogue`,
             mode: 'two_speaker_dialogue',
             voiceName: ctx.ttsVoice || 'Vindemiatrix',
             secondaryVoiceName: 'Puck',
@@ -333,20 +373,21 @@ export async function runFormatTool(
       verbatimText: scriptText,
       voiceName: ctx.ttsVoice || 'Vindemiatrix',
       style: 'calm, clear, unhurried tutor',
+      languageCode: isJa ? 'ja-JP' : 'en-US',
     });
 
     return {
-      chatReply: 'Audio walkthrough ready on the right.',
+      chatReply: isJa ? '右側に音声解説を用意しました。' : 'Audio walkthrough ready on the right.',
       inferenceSource: tts.usedFallbackSpeech ? 'on_device' : inferenceSource,
       artifact: {
         id: makeId('art'),
         type: 'audio',
-        title: `${ctx.resourceTitle} — Audio`,
+        title: isJa ? `${ctx.resourceTitle} — 音声解説` : `${ctx.resourceTitle} — Audio`,
         inferenceSource: tts.usedFallbackSpeech ? 'on_device' : 'cloud',
         readingLevel: ctx.readingLevel,
         createdAt: now,
         payload: {
-          title: `${ctx.resourceTitle} — Audio`,
+          title: isJa ? `${ctx.resourceTitle} — 音声解説` : `${ctx.resourceTitle} — Audio`,
           mode: 'single_speaker',
           voiceName: ctx.ttsVoice || 'Vindemiatrix',
           style: 'calm, clear, unhurried tutor',
@@ -472,8 +513,8 @@ ${excerpt}`,
 
   try {
     const res = await generateHybridContent({
-      systemInstruction: STRICT_NON_VERBOSE_SYSTEM,
-      prompt: spec.prompt,
+      systemInstruction: systemPrompt,
+      prompt: `${spec.prompt}${langDirective}`,
       preferOnDevice: spec.preferOnDevice,
       requireReasoningModel: spec.reasoning,
       responseMimeType: 'application/json',
@@ -498,18 +539,31 @@ ${excerpt}`,
       parsedRaw
     );
 
-    const shortReplies: Record<Exclude<OutputFormat, 'audio'>, string> = {
-      bullets: 'Bullet summary ready with source citations. Tap any timestamp or page pill to jump.',
-      table: 'Comparison table ready on the right.',
-      diagram: 'Diagram mapped on the right.',
-      visual_explainer: 'Visual explainer ready on the right.',
-      steps: 'Step-by-step guide ready. Try "One step at a time" to stay focused.',
-      tasks: 'Task plan ready. Begin with the 5-minute starter step.',
-      syllabus: 'Deadlines extracted with weekly micro-steps. Export to Google Calendar or .ics on the right.',
-      quick_check: '3 calm self-check prompts ready — no scores, just gentle recall.',
-      code: 'Annotated code example ready on the right.',
-      equation: 'Equation and symbol legend ready on the right.',
-    };
+    const shortReplies: Record<Exclude<OutputFormat, 'audio'>, string> = isJa
+      ? {
+          bullets: '右側に要点と出典リンクをまとめました。ページや時刻をタップして移動できます。',
+          table: '右側に比較表をまとめました。',
+          diagram: '右側に図解を作成しました。',
+          visual_explainer: '右側にビジュアル解説を作成しました。',
+          steps: '右側に手順解説を用意しました。「1ステップずつ」表示も使えます。',
+          tasks: 'タスク計画を作成しました。まずは5分ステップから始めましょう。',
+          syllabus: 'シラバスの締切と週次ステップを抽出しました。カレンダーに書き出せます。',
+          quick_check: 'スコアなしの穏やかな確認クイズを3問用意しました。',
+          code: '右側に注釈付きコード解説を用意しました。',
+          equation: '右側に数式と記号の意味をまとめました。',
+        }
+      : {
+          bullets: 'Bullet summary ready with source citations. Tap any timestamp or page pill to jump.',
+          table: 'Comparison table ready on the right.',
+          diagram: 'Diagram mapped on the right.',
+          visual_explainer: 'Visual explainer ready on the right.',
+          steps: 'Step-by-step guide ready. Try "One step at a time" to stay focused.',
+          tasks: 'Task plan ready. Begin with the 5-minute starter step.',
+          syllabus: 'Deadlines extracted with weekly micro-steps. Export to Google Calendar or .ics on the right.',
+          quick_check: '3 calm self-check prompts ready — no scores, just gentle recall.',
+          code: 'Annotated code example ready on the right.',
+          equation: 'Equation and symbol legend ready on the right.',
+        };
 
     return {
       chatReply: shortReplies[format],
@@ -540,18 +594,36 @@ export async function runConversationalTurn(
     return runFormatTool(detected, ctx, `User request: ${userMessage}`);
   }
 
+  const isJa = ctx.outputLanguage === 'ja';
+  const systemPrompt = isJa ? STRICT_NON_VERBOSE_SYSTEM_JA : STRICT_NON_VERBOSE_SYSTEM;
+  const langDirective = buildLanguageDirective(ctx);
+
   // Enforce the <= 3 back-and-forth rule: by turn 2+, proactively transform into concise bullets if still conversational
-  if ((ctx.userTurnCount ?? 0) >= 2 && /\b(help|understand|study|explain|learn|what is)\b/i.test(userMessage)) {
+  if (
+    (ctx.userTurnCount ?? 0) >= 2 &&
+    /(help|understand|study|explain|learn|what is|教えて|説明|理解|勉強|とは)/i.test(userMessage)
+  ) {
     return runFormatTool('bullets', ctx, `Focus on: ${userMessage}`);
   }
 
   try {
     const res = await generateHybridContent({
-      systemInstruction: STRICT_NON_VERBOSE_SYSTEM,
+      systemInstruction: systemPrompt,
       preferOnDevice: true,
       onStreamChunk,
       maxOutputTokens: 320,
-      prompt: `Resource: "${ctx.resourceTitle}" (${ctx.readingLevel} level)
+      prompt: isJa
+        ? `教材: 「${ctx.resourceTitle}」${langDirective}
+直前の会話:
+${historySummary}
+
+元の資料:
+${ctx.resourceContent.slice(0, 18000)}
+
+質問: ${userMessage}
+
+必ず1〜2文（70文字以内）の簡潔で穏やかな日本語で回答してください。前置き不要。`
+        : `Resource: "${ctx.resourceTitle}" (${ctx.readingLevel} level)
 Recent turns:
 ${historySummary}
 
@@ -568,7 +640,9 @@ Reply in STRICTLY 1 to 2 short plain-English sentences (under 35 words). No fill
       inferenceSource: res.inferenceSource,
     };
   } catch {
-    const fallback = 'Tap any format chip above to build a summary, table, diagram, or task plan right away.';
+    const fallback = isJa
+      ? '上の形式チップを選ぶと、箇条書き・表・図解・手順解説をすぐに作成できます。'
+      : 'Tap any format chip above to build a summary, table, diagram, or task plan right away.';
     onStreamChunk?.(fallback);
     return {
       chatReply: fallback,
@@ -579,19 +653,25 @@ Reply in STRICTLY 1 to 2 short plain-English sentences (under 35 words). No fill
 
 export async function summarizeLiveLectureChunk(
   chunkText: string,
-  isLostTrackRecap = false
+  isLostTrackRecap = false,
+  outputLanguage: 'en' | 'ja' = 'en'
 ): Promise<{ bullets: string[]; inferenceSource: InferenceSource }> {
   const clean = chunkText.trim();
   if (!clean) return { bullets: [], inferenceSource: 'none' };
+  const isJa = outputLanguage === 'ja';
 
   try {
     const res = await generateHybridContent({
-      systemInstruction: STRICT_NON_VERBOSE_SYSTEM,
+      systemInstruction: isJa ? STRICT_NON_VERBOSE_SYSTEM_JA : STRICT_NON_VERBOSE_SYSTEM,
       preferOnDevice: true,
       maxOutputTokens: 256,
-      prompt: isLostTrackRecap
-        ? `A student lost focus in lecture. In 2 ultra-short sentences (max 24 words total), recap what was just said:\n\n${clean}`
-        : `Distill this lecture segment into 2 concise bullets (max 12 words each). Output only "- " lines:\n\n${clean}`,
+      prompt: isJa
+        ? isLostTrackRecap
+          ? `学生が講義中に少し集中を切らしました。直前に話された内容を、穏やかで分かりやすい日本語で1〜2文（60文字以内）に要約してください：\n\n${clean}`
+          : `この講義内容から重要な要点を2つ、箇条書き（「- 」形式・各30文字以内）の自然な日本語で抽出してください：\n\n${clean}`
+        : isLostTrackRecap
+          ? `A student lost focus in lecture. In 2 ultra-short sentences (max 24 words total), recap what was just said:\n\n${clean}`
+          : `Distill this lecture segment into 2 concise bullets (max 12 words each). Output only "- " lines:\n\n${clean}`,
     });
 
     const bullets = res.text

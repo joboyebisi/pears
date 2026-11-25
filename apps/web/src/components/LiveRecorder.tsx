@@ -29,6 +29,7 @@ import {
   syncNoteToCloud,
 } from '@/lib/storage/local-vault';
 import { useAuth } from '@/lib/firebase/auth-context';
+import { useAccessibility } from '@/lib/accessibility/theme-context';
 
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
@@ -58,6 +59,7 @@ interface SpeechRecognitionLike {
 export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void }) {
   const router = useRouter();
   const { user } = useAuth();
+  const { locale, effectiveAiLanguage, copy } = useAccessibility();
 
   const [status, setStatus] = useState<'idle' | 'recording' | 'paused' | 'saved'>('idle');
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -88,16 +90,20 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
   useEffect(() => {
     if (status !== 'recording') return;
     const unsummarized = transcript.slice(lastSummarizedIdxRef.current).trim();
-    if (unsummarized.split(/\s+/).length < 35) return;
+    const hasCjk = /[\u3040-\u30ff\u4e00-\u9fff]/.test(unsummarized);
+    const enoughText = hasCjk
+      ? unsummarized.length >= 90
+      : unsummarized.split(/\s+/).length >= 35;
+    if (!enoughText) return;
 
     lastSummarizedIdxRef.current = transcript.length;
-    void summarizeLiveLectureChunk(unsummarized, false).then((res) => {
+    void summarizeLiveLectureChunk(unsummarized, false, effectiveAiLanguage).then((res) => {
       if (res.bullets.length) {
         setRollingBullets((prev) => [...prev, ...res.bullets].slice(-10));
         setInferenceSource(res.inferenceSource);
       }
     });
-  }, [transcript, status]);
+  }, [transcript, status, effectiveAiLanguage]);
 
   const stopTracks = () => {
     if (timerRef.current) {
@@ -135,7 +141,7 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
       mediaRecorderRef.current = recorder;
     } catch {
       setShowLiveText(true);
-      setStatusNote('Microphone blocked — type live notes below instead.');
+      setStatusNote(copy.recorder.micBlocked);
     }
 
     const SpeechCtor =
@@ -149,7 +155,7 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
         const recognition = new SpeechCtor();
         recognition.continuous = true;
         recognition.interimResults = true;
-        recognition.lang = 'en-US';
+        recognition.lang = locale === 'ja' ? 'ja-JP' : 'en-US';
         recognition.onresult = (event) => {
           let finalAppend = '';
           let interim = '';
@@ -207,8 +213,10 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
     setRecapLoading(true);
     const recentChunk =
       `${transcript} ${interimText}`.trim().slice(-600) ||
-      'Timestamp marked — recap will summarize your next spoken notes.';
-    const res = await summarizeLiveLectureChunk(recentChunk, true);
+      (locale === 'ja'
+        ? 'タイムスタンプを記録しました。次の発言内容を要約します。'
+        : 'Timestamp marked — recap will summarize your next spoken notes.');
+    const res = await summarizeLiveLectureChunk(recentChunk, true, effectiveAiLanguage);
     const marker: LostTrackMarker = {
       id: `lt_${Date.now().toString(36)}`,
       timestampSec: elapsedSec,
@@ -219,7 +227,7 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
     setLostTrackMarkers((prev) => [marker, ...prev]);
     setInferenceSource(res.inferenceSource);
     setRecapLoading(false);
-  }, [elapsedSec, interimText, transcript]);
+  }, [elapsedSec, interimText, transcript, effectiveAiLanguage, locale]);
 
   const stopAndSave = async () => {
     stopTracks();
@@ -241,15 +249,18 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
     const fullText = `${transcript} ${interimText}`.trim();
     const noteId = `note_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     const nowIso = new Date().toISOString();
-    const finalTitle = `Lecture Note — ${new Date().toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-    })}`;
+    const finalTitle = `${copy.recorder.lectureTitlePrefix} — ${new Date().toLocaleDateString(
+      locale === 'ja' ? 'ja-JP' : 'en-US',
+      {
+        month: 'short',
+        day: 'numeric',
+      }
+    )}`;
 
     let finalBullets = rollingBullets;
     let finalSource = inferenceSource;
     if (fullText && finalBullets.length === 0) {
-      const res = await summarizeLiveLectureChunk(fullText.slice(0, 4000), false);
+      const res = await summarizeLiveLectureChunk(fullText.slice(0, 4000), false, effectiveAiLanguage);
       finalBullets = res.bullets;
       finalSource = res.inferenceSource;
     }
@@ -332,12 +343,12 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
         </p>
         <p className="mt-1 text-xs pears-text-muted">
           {status === 'recording'
-            ? 'Recording privately on this device'
+            ? copy.recorder.recordingPrivately
             : status === 'paused'
-              ? 'Paused'
+              ? copy.recorder.paused
               : status === 'saved'
-                ? 'Saved to Notes Vault'
-                : 'Captures audio & concise key points offline'}
+                ? copy.recorder.savedToVault
+                : copy.recorder.idleHint}
         </p>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
@@ -348,7 +359,7 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
               className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-5 py-2.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-gray-800"
             >
               <Mic className="h-3.5 w-3.5" />
-              Start Recording
+              {copy.recorder.startRecording}
             </button>
           ) : (
             <>
@@ -359,11 +370,11 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
               >
                 {status === 'recording' ? (
                   <>
-                    <Pause className="h-3.5 w-3.5" /> Pause
+                    <Pause className="h-3.5 w-3.5" /> {copy.recorder.pause}
                   </>
                 ) : (
                   <>
-                    <Play className="h-3.5 w-3.5" /> Resume
+                    <Play className="h-3.5 w-3.5" /> {copy.recorder.resume}
                   </>
                 )}
               </button>
@@ -375,7 +386,7 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
                 className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-50"
               >
                 <Bookmark className="h-3.5 w-3.5" />
-                {recapLoading ? 'Recapping…' : 'I Lost Track'}
+                {recapLoading ? copy.recorder.recapping : copy.recorder.iLostTrack}
               </button>
 
               <button
@@ -384,7 +395,7 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
                 className="inline-flex items-center gap-1.5 rounded-xl bg-gray-900 px-4 py-2 text-xs font-medium text-white hover:bg-gray-800"
               >
                 <Square className="h-3 w-3 fill-current" />
-                Save Note
+                {copy.recorder.saveNote}
               </button>
             </>
           )}
@@ -398,14 +409,14 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
         <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-emerald-950">
           <div className="flex items-center gap-2 text-xs font-medium">
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            <span>Lecture saved locally</span>
+            <span>{copy.recorder.savedLocally}</span>
           </div>
           <button
             type="button"
             onClick={() => router.push(`/app/workspace/${encodeURIComponent(savedNoteId)}`)}
             className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-gray-800"
           >
-            Open Workspace <ArrowRight className="h-3.5 w-3.5" />
+            {copy.recorder.openWorkspace} <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
@@ -413,7 +424,7 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
       {/* Lost-Track Instant Catch-Up Strip */}
       {lostTrackMarkers.length > 0 && (
         <div className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-950">
-          <p className="font-semibold text-amber-800">Quick Catch-Up</p>
+          <p className="font-semibold text-amber-800">{copy.recorder.quickCatchUp}</p>
           {lostTrackMarkers.slice(0, 2).map((m) => (
             <p key={m.id}>
               <span className="mr-2 font-mono text-[10px] font-semibold text-amber-700">
@@ -434,8 +445,8 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
             className="flex w-full items-center justify-between text-xs font-medium pears-text-muted hover:opacity-100"
           >
             <span>
-              Live Notes & Transcript
-              {rollingBullets.length > 0 ? ` (${rollingBullets.length} key points)` : ''}
+              {copy.recorder.liveNotesTranscript}
+              {rollingBullets.length > 0 ? copy.recorder.keyPoints(rollingBullets.length) : ''}
             </span>
             {showLiveText ? (
               <ChevronUp className="h-3.5 w-3.5" />
@@ -457,7 +468,7 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
                 rows={4}
                 value={transcript}
                 onChange={(e) => setTranscript(e.target.value)}
-                placeholder="Spoken words appear here — or type quick notes..."
+                placeholder={copy.recorder.transcriptPlaceholder}
                 className="w-full resize-none rounded-xl border pears-border pears-bg p-3 text-xs leading-relaxed pears-text focus:border-gray-900 focus:outline-none"
               />
               {interimText && <p className="text-[11px] italic pears-text-muted">{interimText}</p>}

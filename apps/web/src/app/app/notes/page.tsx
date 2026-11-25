@@ -30,11 +30,13 @@ import {
   syncNoteToCloud,
 } from '@/lib/storage/local-vault';
 import { useAuth } from '@/lib/firebase/auth-context';
+import { useAccessibility } from '@/lib/accessibility/theme-context';
 import { parsePdfFile } from '@/lib/ingest/pdf-client';
 
 export default function NotesVaultPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  const { copy } = useAccessibility();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [notes, setNotes] = useState<LocalNote[]>([]);
   const [query, setQuery] = useState('');
@@ -219,15 +221,15 @@ export default function NotesVaultPage() {
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="mb-1 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider pears-text-muted">
-              <BookMarked className="h-3.5 w-3.5" /> Saved Courses & Recordings
+              <BookMarked className="h-3.5 w-3.5" /> {copy.notes.kicker}
             </p>
-            <h1 className="text-3xl font-semibold tracking-tight pears-text">Notes Vault</h1>
+            <h1 className="text-3xl font-semibold tracking-tight pears-text">{copy.notes.title}</h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border pears-border pears-card px-3.5 py-2 text-xs font-medium pears-text-body hover:border-gray-400">
               <Calendar className="h-3.5 w-3.5" />
-              <span>{uploadingSyllabus ? 'Parsing syllabus…' : 'Upload Syllabus'}</span>
+              <span>{uploadingSyllabus ? copy.notes.parsingSyllabus : copy.notes.uploadSyllabus}</span>
               <input
                 type="file"
                 accept=".pdf,.txt,.md"
@@ -242,7 +244,7 @@ export default function NotesVaultPage() {
               className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gray-900 px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-gray-800"
             >
               <Mic className="h-3.5 w-3.5" />
-              Record Lecture
+              {copy.notes.recordLecture}
             </Link>
           </div>
         </div>
@@ -257,19 +259,16 @@ export default function NotesVaultPage() {
         {!authLoading && !user ? (
           <div className="rounded-2xl border pears-border pears-card p-10 text-center shadow-xs">
             <BookMarked className="mx-auto mb-3 h-7 w-7 pears-text" />
-            <h2 className="text-lg font-semibold pears-text">
-              Sign in to save & view your Notes Vault
-            </h2>
+            <h2 className="text-lg font-semibold pears-text">{copy.notes.gateTitle}</h2>
             <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed pears-text-muted">
-              You can explore Pears in guest mode anytime, and sign in with Google or Email to
-              organize course folders, extract syllabus calendars, and keep your work synced.
+              {copy.notes.gateBody}
             </p>
             <button
               type="button"
               onClick={() => setAuthModalOpen(true)}
               className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gray-900 px-5 py-2.5 text-xs font-medium text-white hover:bg-gray-800"
             >
-              Sign in or Create Account <ArrowRight className="h-3.5 w-3.5" />
+              {copy.notes.gateCta} <ArrowRight className="h-3.5 w-3.5" />
             </button>
             <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
           </div>
@@ -287,7 +286,7 @@ export default function NotesVaultPage() {
                 }`}
               >
                 <Folder className="h-3 w-3" />
-                All ({notes.length})
+                {copy.notes.allFolder} ({notes.length})
               </button>
               {courseFolders.map(([tag, count]) => (
                 <button
@@ -313,23 +312,20 @@ export default function NotesVaultPage() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search titles, transcripts, or course folders (e.g. BIO 101)..."
+                placeholder={copy.notes.searchPlaceholder}
                 className="w-full rounded-xl border pears-border pears-card py-2.5 pl-10 pr-4 text-sm pears-text focus:border-gray-900 focus:outline-none"
               />
             </div>
 
             {filtered.length === 0 ? (
               <div className="rounded-2xl border border-dashed pears-border p-12 text-center">
-                <p className="text-sm font-medium pears-text">No saved notes in this folder yet</p>
-                <p className="mt-1 text-xs pears-text-muted">
-                  Capture a YouTube lecture, upload a syllabus, or record live to start your course
-                  vault.
-                </p>
+                <p className="text-sm font-medium pears-text">{copy.notes.emptyTitle}</p>
+                <p className="mt-1 text-xs pears-text-muted">{copy.notes.emptySub}</p>
                 <Link
                   href="/"
                   className="mt-4 inline-flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-xs font-medium text-white"
                 >
-                  Start Capturing <ArrowRight className="h-3.5 w-3.5" />
+                  {copy.notes.startCapturing} <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             ) : (

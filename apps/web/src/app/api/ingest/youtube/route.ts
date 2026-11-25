@@ -45,7 +45,7 @@ async function analyzeYouTubeDirectlyWithGemini(watchUrl: string, title: string)
             },
           },
           {
-            text: `Extract a clean, accurate, structured study transcript and key concepts from this YouTube video ("${title}").
+            text: `Extract a clean, accurate, structured study transcript and key concepts from this YouTube video ("${title}") in the video's ORIGINAL spoken language (e.g., Japanese if spoken in Japanese, English if spoken in English).
 CRITICAL: Prefix EVERY section and key point with its approximate video timestamp in exact [MM:SS] format (e.g., [01:25], [04:40]) so students can jump straight to that moment.
 Include:
 1. Main topic & thesis (2 sentences)
