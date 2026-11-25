@@ -1,0 +1,67 @@
+{
+  "conditions": [],
+  "parameters": {
+    "ai_cloud_model_primary": {
+      "defaultValue": {
+        "value": "gemini-3.8-flash"
+      },
+      "description": "Primary stable Gemini model for long documents, multi-format tools, and cloud fallback (managed remotely, zero hardcoded versions)."
+    },
+    "ai_cloud_model_reasoning": {
+      "defaultValue": {
+        "value": "gemini-4-hydrogen"
+      },
+      "description": "High-reasoning stable Gemini model for dense textbooks, complex equations, and visual explainer synthesis."
+    },
+    "ai_tts_model_fast": {
+      "defaultValue": {
+        "value": "gemini-3.8-flash-lite-tts"
+      },
+      "description": "Fast, low-latency Gemini 3.8 TTS model for single-speaker read-aloud of notes and summaries."
+    },
+    "ai_tts_model_studio": {
+      "defaultValue": {
+        "value": "gemini-3.8-flash-tts"
+      },
+      "description": "Studio-grade Gemini 3.8 TTS model for 2-speaker study dialogues and complex academic terminology."
+    },
+    "ai_tts_default_voice": {
+      "defaultValue": {
+        "value": "Vindemiatrix"
+      },
+      "description": "Default calm, gentle prebuilt voice for neurodivergent learners."
+    },
+    "ai_vertex_location": {
+      "defaultValue": {
+        "value": "global"
+      },
+      "description": "Default location when using Agent Platform / Vertex AI backend."
+    },
+    "on_device_token_threshold": {
+      "defaultValue": {
+        "value": "3500"
+      },
+      "valueType": "NUMBER",
+      "description": "Maximum token estimate for routing requests to on-device Gemini Nano before handing off to Cloud Gemini."
+    },
+    "ai_max_output_tokens_concise": {
+      "defaultValue": {
+        "value": "1024"
+      },
+      "valueType": "NUMBER",
+      "description": "Default concise max output tokens to prevent walls of text for neurodivergent students."
+    },
+    "minimum_app_version_web": {
+      "defaultValue": {
+        "value": "1.0.0"
+      },
+      "description": "Minimum recommended Pears Web version."
+    },
+    "minimum_app_version_android": {
+      "defaultValue": {
+        "value": "1.0.0"
+      },
+      "description": "Minimum recommended Pears Android version."
+    }
+  }
+}

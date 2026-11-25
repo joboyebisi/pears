@@ -1,0 +1,27 @@
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'us-central1-docker.pkg.dev/$PROJECT_ID/pears/pears-web:latest'
+      - '--build-arg'
+      - 'NEXT_PUBLIC_FIREBASE_API_KEY=${_FIREBASE_API_KEY}'
+      - '--build-arg'
+      - 'NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=${_FIREBASE_AUTH_DOMAIN}'
+      - '--build-arg'
+      - 'NEXT_PUBLIC_FIREBASE_PROJECT_ID=$PROJECT_ID'
+      - '--build-arg'
+      - 'NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=${_FIREBASE_STORAGE_BUCKET}'
+      - '--build-arg'
+      - 'NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=${_FIREBASE_MESSAGING_SENDER_ID}'
+      - '--build-arg'
+      - 'NEXT_PUBLIC_FIREBASE_APP_ID=${_FIREBASE_APP_ID}'
+      - '.'
+images:
+  - 'us-central1-docker.pkg.dev/$PROJECT_ID/pears/pears-web:latest'
+substitutions:
+  _FIREBASE_API_KEY: 'REPLACE_WITH_FIREBASE_WEB_API_KEY'
+  _FIREBASE_AUTH_DOMAIN: 'pears-learning.firebaseapp.com'
+  _FIREBASE_STORAGE_BUCKET: 'pears-learning.firebasestorage.app'
+  _FIREBASE_MESSAGING_SENDER_ID: '100628703692'
+  _FIREBASE_APP_ID: '1:100628703692:web:c80ba0b27f158b3f0bd569'

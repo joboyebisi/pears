@@ -1,0 +1,151 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --pears-bg: #ffffff;
+  --pears-surface: #f9fafb;
+  --pears-surface-elevated: #ffffff;
+  --pears-border: #e5e7eb;
+  --pears-border-subtle: #f3f4f6;
+  --pears-text: #111827;
+  --pears-text-body: #374151;
+  --pears-text-muted: #6b7280;
+  --pears-line-height: 1.75;
+  --font-pears-body: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Warm Paper (Low-Glare Sepia for Dyslexia & Visual Stress) */
+[data-pears-theme='warm_paper'] {
+  --pears-bg: #faf6ee;
+  --pears-surface: #f3ecdf;
+  --pears-surface-elevated: #fffcf5;
+  --pears-border: #e2d8c5;
+  --pears-border-subtle: #ece4d5;
+  --pears-text: #1f1b16;
+  --pears-text-body: #3b342b;
+  --pears-text-muted: #6e6354;
+}
+
+/* Calm Dark (Soft Charcoal — Never Harsh #000000) */
+[data-pears-theme='calm_dark'] {
+  --pears-bg: #16181d;
+  --pears-surface: #1e2128;
+  --pears-surface-elevated: #232730;
+  --pears-border: #2f3440;
+  --pears-border-subtle: #262a34;
+  --pears-text: #f3f4f6;
+  --pears-text-body: #d1d5db;
+  --pears-text-muted: #9ca3af;
+}
+
+/* Neurodivergent Typography Presets */
+[data-pears-font='lexend'] {
+  --font-pears-body: 'Lexend', 'Inter', system-ui, sans-serif;
+}
+
+[data-pears-font='atkinson'] {
+  --font-pears-body: 'Atkinson Hyperlegible', 'Inter', system-ui, sans-serif;
+}
+
+[data-pears-font='opendyslexic'] {
+  --font-pears-body: 'OpenDyslexic', 'Lexend', 'Inter', system-ui, sans-serif;
+}
+
+[data-pears-spacing='relaxed'] body {
+  letter-spacing: 0.015em;
+  word-spacing: 0.08em;
+}
+
+[data-pears-spacing='wide'] body {
+  letter-spacing: 0.03em;
+  word-spacing: 0.14em;
+}
+
+[data-pears-reduced-motion='true'] *,
+[data-pears-reduced-motion='true'] *::before,
+[data-pears-reduced-motion='true'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+html {
+  background-color: var(--pears-bg);
+  color: var(--pears-text);
+}
+
+body {
+  font-family: var(--font-pears-body);
+  background-color: var(--pears-bg);
+  color: var(--pears-text);
+  line-height: var(--pears-line-height);
+  -webkit-font-smoothing: antialiased;
+}
+
+.pears-bg {
+  background-color: var(--pears-bg);
+}
+
+.pears-surface {
+  background-color: var(--pears-surface);
+}
+
+.pears-card {
+  background-color: var(--pears-surface-elevated);
+  border: 1px solid var(--pears-border);
+}
+
+.pears-border {
+  border-color: var(--pears-border);
+}
+
+.pears-text {
+  color: var(--pears-text);
+}
+
+.pears-text-body {
+  color: var(--pears-text-body);
+}
+
+.pears-text-muted {
+  color: var(--pears-text-muted);
+}
+
+.glass-panel {
+  background: color-mix(in srgb, var(--pears-bg) 82%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.text-balanced {
+  text-wrap: balance;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.fade-in-up {
+  animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.delay-100 { animation-delay: 100ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-300 { animation-delay: 300ms; }
+.delay-500 { animation-delay: 450ms; }
+
+@keyframes fadeInUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -1,0 +1,1305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pears — Research Group Presentation (November 2026)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f9fafb;
+      --border: #e5e7eb;
+      --border-soft: #f3f4f6;
+      --ink: #111827;
+      --body: #374151;
+      --muted: #6b7280;
+      --emerald-bg: #ecfdf5;
+      --emerald-ink: #047857;
+      --amber-bg: #fffbeb;
+      --amber-ink: #b45309;
+      --blue-bg: #eff6ff;
+      --blue-ink: #1d4ed8;
+      --slide-w: 1200px;
+      --slide-h: 675px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: #f3f4f6;
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    /* Stage */
+    .stage {
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 24px 68px;
+      position: relative;
+    }
+
+    .deck-viewport {
+      width: 100%;
+      max-width: var(--slide-w);
+      aspect-ratio: 16 / 9;
+      max-height: calc(100vh - 96px);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(17, 24, 39, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 48px 56px 44px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--bg);
+    }
+
+    .slide.active {
+      display: flex;
+      animation: slideFade 220ms ease-out;
+    }
+
+    @keyframes slideFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide.active { animation: none; }
+    }
+
+    /* Slide Header & Footer */
+    .slide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .kicker {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .brand-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .slide-title {
+      font-size: clamp(24px, 2.7vw, 34px);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .slide-lead {
+      font-size: clamp(13px, 1.25vw, 15px);
+      color: var(--muted);
+      line-height: 1.55;
+      max-width: 780px;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+      margin-top: 14px;
+    }
+
+    .slide-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Typography helpers */
+    .mono { font-family: 'Geist Mono', ui-monospace, monospace; }
+
+    /* Grids & Cards */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+
+    .card-white {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+
+    .card-dark {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 12px;
+      padding: 18px 20px;
+      color: #f9fafb;
+    }
+
+    .card h3 {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 6px;
+      color: var(--ink);
+    }
+
+    .card-dark h3 { color: #ffffff; }
+
+    .card p, .card-white p {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--body);
+    }
+
+    .card-dark p { color: #d1d5db; font-size: 12.5px; line-height: 1.55; }
+
+    .num-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: #111827;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--body);
+    }
+
+    .pill-emerald { background: var(--emerald-bg); color: var(--emerald-ink); border-color: #a7f3d0; }
+    .pill-amber { background: var(--amber-bg); color: var(--amber-ink); border-color: #fde68a; }
+    .pill-blue { background: var(--blue-bg); color: var(--blue-ink); border-color: #bfdbfe; }
+    .pill-dark { background: #111827; color: #ffffff; border-color: #111827; }
+
+    /* Opening Slide */
+    .opening-bg {
+      background-image: radial-gradient(#e5e7eb 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    .hero-title {
+      font-size: clamp(38px, 4.6vw, 58px);
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      line-height: 1.06;
+      color: var(--ink);
+      max-width: 820px;
+    }
+
+    .hero-sub {
+      font-size: clamp(15px, 1.5vw, 18px);
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 660px;
+      margin-top: 16px;
+    }
+
+    /* High-Fidelity Mockup Chrome */
+    .ui-frame {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(17, 24, 39, 0.05);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ui-topbar {
+      height: 32px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .dots { display: flex; gap: 5px; }
+    .dots span { width: 7px; height: 7px; border-radius: 99px; background: #d1d5db; }
+
+    .mini-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--body);
+    }
+
+    .mini-chip-active {
+      background: #111827;
+      color: #ffffff;
+      border-color: #111827;
+    }
+
+    .cite-tag {
+      font-family: 'Geist Mono', monospace;
+      font-size: 9.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    /* Tables */
+    table.clean-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    table.clean-table th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    table.clean-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      color: var(--body);
+      vertical-align: top;
+    }
+
+    table.clean-table tr:last-child td { border-bottom: none; }
+
+    /* Bottom Navigation HUD */
+    .controls {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+      z-index: 50;
+      font-size: 12px;
+    }
+
+    .controls button {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .controls button:hover { background: var(--surface); border-color: var(--border); }
+    .controls button:disabled { opacity: 0.35; cursor: default; }
+
+    .progress-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      background: #111827;
+      transition: width 220ms ease;
+    }
+
+    /* Speaker Notes Drawer */
+    .notes-drawer {
+      position: fixed;
+      right: 20px;
+      bottom: 66px;
+      width: 360px;
+      max-height: 220px;
+      overflow-y: auto;
+      background: #111827;
+      color: #f3f4f6;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 12px;
+      line-height: 1.55;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+      display: none;
+      z-index: 60;
+    }
+
+    .notes-drawer.open { display: block; }
+    .notes-drawer strong { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #9ca3af; margin-bottom: 6px; }
+
+    /* Print to PDF (16:9 clean landscape slides) */
+    @media print {
+      @page { size: 1200px 675px; margin: 0; }
+      html, body { background: #ffffff; overflow: visible; height: auto; }
+      .stage { display: block; padding: 0; height: auto; width: auto; }
+      .deck-viewport {
+        max-width: none;
+        max-height: none;
+        aspect-ratio: auto;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        overflow: visible;
+      }
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        width: 1200px;
+        height: 675px;
+        page-break-after: always;
+        break-after: page;
+      }
+      .controls, .progress-bar, .notes-drawer { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="deck-viewport" id="deck">
+
+      <!-- =============================================================== -->
+      <!-- SLIDE 1: OPENING -->
+      <!-- =============================================================== -->
+      <section class="slide active opening-bg" data-notes="Introduce the Royal Academy of Engineering-funded project Engineering Inclusion: How AI can Deliver Meaningful Support for Neurodivergent Students in STEM Education, our 5 consortium partners, and Job Oyebisi (Founder, Pye Interactive Limited) presenting Pears.">
+        <div class="slide-top">
+          <div class="brand-mini">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <rect width="28" height="28" rx="7" fill="#111827"/>
+              <path d="M15.2 6.2C16.8 5.2 18.8 5.2 19.6 6.2C18.9 7.5 17.2 8.2 15.4 7.7C15.1 7.3 15 6.7 15.2 6.2Z" fill="#FFFFFF"/>
+              <path d="M14 6.5V9.1" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M14 9C11.9 9 10.9 10.6 10.5 12.4C10.1 14.1 8.5 15.4 8.5 17.8C8.5 20.6 10.8 22.5 14 22.5C17.2 22.5 19.5 20.6 19.5 17.8C19.5 15.4 17.9 14.1 17.5 12.4C17.1 10.6 16.1 9 14 9Z" fill="#FFFFFF"/>
+            </svg>
+            <span style="font-size:15px;letter-spacing:-0.02em;">pears</span>
+          </div>
+          <span class="pill pill-emerald">Funded by The Royal Academy of Engineering · November 2026</span>
+        </div>
+
+        <div class="slide-body" style="justify-content:center;">
+          <div style="margin-bottom:10px;">
+            <span class="pill">Official Research Project · Pears Learning Workspace</span>
+          </div>
+          <h1 class="hero-title" style="font-size:clamp(30px, 3.6vw, 44px);max-width:960px;">
+            Engineering Inclusion: How AI can Deliver Meaningful Support for Neurodivergent Students in STEM Education
+          </h1>
+          <p class="hero-sub" style="font-size:14.5px;max-width:860px;margin-top:12px;">
+            Introducing <strong>Pears</strong> — a calm, hybrid on-device + cloud AI workspace translating
+            STEM lectures, textbooks, PDFs, YouTube videos, and live classroom recordings into concise,
+            source-grounded, multi-format representations.
+          </p>
+
+          <div class="card" style="margin-top:20px;padding:14px 16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:11px;">
+              <span class="kicker" style="font-size:10px;">Collaboration Consortium</span>
+              <span style="color:#374151;">Presented by <strong>Job Oyebisi</strong> · Founder, Pye Interactive Limited</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;">
+              <div class="card-white" style="padding:10px 11px;">
+                <div style="font-size:11.5px;font-weight:600;color:#111827;">University of Plymouth</div>
+                <div style="font-size:10px;color:#6b7280;margin-top:3px;">Academic Partner</div>
+              </div>
+              <div class="card-white" style="padding:10px 11px;">
+                <div style="font-size:11.5px;font-weight:600;color:#111827;">The Open University</div>
+                <div style="font-size:10px;color:#6b7280;margin-top:3px;">Academic Partner</div>
+              </div>
+              <div class="card-dark" style="padding:10px 11px;">
+                <div style="font-size:11.5px;font-weight:600;color:#ffffff;">Pye Interactive Limited</div>
+                <div style="font-size:10px;color:#d1d5db;margin-top:3px;">Tech Lead · Job Oyebisi</div>
+              </div>
+              <div class="card-white" style="padding:10px 11px;">
+                <div style="font-size:11.5px;font-weight:600;color:#111827;">University of the Ryukyus</div>
+                <div style="font-size:10px;color:#6b7280;margin-top:3px;">International Partner</div>
+              </div>
+              <div class="card-white" style="padding:10px 11px;">
+                <div style="font-size:11.5px;font-weight:600;color:#111827;">TECwomen CIC</div>
+                <div style="font-size:10px;color:#6b7280;margin-top:3px;">Community &amp; Inclusion</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>App: <strong>Pears</strong> (Web · Chrome Extension · Android)</span>
+          <span class="mono">https://pears-web-100628703692.us-central1.run.app</span>
+          <span>1 / 10</span>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- SLIDE 2: INITIAL IDEAS & WHY "PEARS" FITS -->
+      <!-- =============================================================== -->
+      <section class="slide" data-notes="Walk through the four original project ideas that anchored our design and explain why Pears is the ideal name: it echoes Pairs (side-by-side source + simplified view) and Peer (calm study companion), avoids intimidating AI-hype aesthetics, and maps cleanly to P.E.A.R.S.">
+        <div class="slide-top">
+          <span class="kicker">01 · Initial Vision &amp; Product Identity</span>
+          <span class="brand-mini">pears</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">Core Project Ideas &amp; Why We Named It &ldquo;Pears&rdquo;</h2>
+          <p class="slide-lead">
+            Starting from four foundational learner needs in neurodivergent STEM education — translated
+            into a calm, approachable identity designed to reduce anxiety at first glance.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div style="display:grid;grid-template-columns:1.12fr 0.88fr;gap:18px;align-items:stretch;">
+            <div style="display:flex;flex-direction:column;gap:9px;">
+              <div class="kicker" style="font-size:10px;">Initial Project Ideas</div>
+              <div class="card" style="padding:11px 14px;display:flex;gap:12px;align-items:flex-start;">
+                <span class="num-badge mono" style="margin:0;flex-shrink:0;width:28px;">01</span>
+                <div>
+                  <h3 style="margin-bottom:2px;font-size:13px;">Convert complex content into simpler formats</h3>
+                  <p style="font-size:11.5px;">Reframe dense STEM notation, technical jargon, and academic prose into plain, low-friction language.</p>
+                </div>
+              </div>
+              <div class="card" style="padding:11px 14px;display:flex;gap:12px;align-items:flex-start;">
+                <span class="num-badge mono" style="margin:0;flex-shrink:0;width:28px;">02</span>
+                <div>
+                  <h3 style="margin-bottom:2px;font-size:13px;">Summarise lectures and readings</h3>
+                  <p style="font-size:11.5px;">Distill long classroom recordings, YouTube lectures, and textbook chapters into concise, cited takeaways.</p>
+                </div>
+              </div>
+              <div class="card" style="padding:11px 14px;display:flex;gap:12px;align-items:flex-start;">
+                <span class="num-badge mono" style="margin:0;flex-shrink:0;width:28px;">03</span>
+                <div>
+                  <h3 style="margin-bottom:2px;font-size:13px;">Produce step-by-step explanations</h3>
+                  <p style="font-size:11.5px;">Break multi-stage proofs, lab procedures, and assignment prompts into calm, ordered micro-steps.</p>
+                </div>
+              </div>
+              <div class="card" style="padding:11px 14px;display:flex;gap:12px;align-items:flex-start;">
+                <span class="num-badge mono" style="margin:0;flex-shrink:0;width:28px;">04</span>
+                <div>
+                  <h3 style="margin-bottom:2px;font-size:13px;">Present information in multiple formats</h3>
+                  <p style="font-size:11.5px;">Offer learner-chosen views — clean text, tables, bullet points, diagrams, checklists, and neural audio.</p>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:9px;">
+              <div class="kicker" style="font-size:10px;">Why the Name &ldquo;Pears&rdquo; Fits</div>
+              <div class="card-dark" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:18px 20px;">
+                <div>
+                  <h3 style="font-size:15px;margin-bottom:10px;">Pears = Pairs + Peer + Calm Form</h3>
+                  <p style="font-size:11.8px;margin-bottom:9px;"><strong style="color:#fff;">1. &ldquo;Pairs&rdquo; (Dual-Panel Grounding):</strong> Always pairs the original STEM source alongside its simplified view — preserving trust and citations.</p>
+                  <p style="font-size:11.8px;margin-bottom:9px;"><strong style="color:#fff;">2. Calm Study &ldquo;Peer&rdquo;:</strong> Feels like a patient study peer, not a clinical tool or flashy AI bot — removing stigma.</p>
+                  <p style="font-size:11.8px;"><strong style="color:#fff;">3. Digestible Nourishment:</strong> Breaks dense material into calm, bite-sized portions with grounded geometry.</p>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;border-top:1px solid #374151;padding-top:12px;margin-top:10px;text-align:center;">
+                  <div style="background:#1f2937;border-radius:7px;padding:7px 4px;"><div style="font-weight:700;color:#a7f3d0;font-size:13px;">P</div><div style="font-size:9px;color:#e5e7eb;">Personalised</div></div>
+                  <div style="background:#1f2937;border-radius:7px;padding:7px 4px;"><div style="font-weight:700;color:#a7f3d0;font-size:13px;">E</div><div style="font-size:9px;color:#e5e7eb;">Explainable</div></div>
+                  <div style="background:#1f2937;border-radius:7px;padding:7px 4px;"><div style="font-weight:700;color:#a7f3d0;font-size:13px;">A</div><div style="font-size:9px;color:#e5e7eb;">Accessible</div></div>
+                  <div style="background:#1f2937;border-radius:7px;padding:7px 4px;"><div style="font-weight:700;color:#a7f3d0;font-size:13px;">R</div><div style="font-size:9px;color:#e5e7eb;">Representations</div></div>
+                  <div style="background:#1f2937;border-radius:7px;padding:7px 4px;"><div style="font-weight:700;color:#a7f3d0;font-size:13px;">S</div><div style="font-size:9px;color:#e5e7eb;">Support</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Vision &amp; Identity · Engineering Inclusion (Royal Academy of Engineering)</span>
+          <span>2 / 10</span>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- SLIDE 3: PROBLEM STATEMENT -->
+      <!-- =============================================================== -->
+      <section class="slide" data-notes="Frame the four core failure modes neurodivergent STEM students (ADHD, dyslexia, autism, executive dysfunction) encounter in university classrooms and existing AI study tools.">
+        <div class="slide-top">
+          <span class="kicker">02 · Problem Statement</span>
+          <span class="brand-mini">pears</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">Why current study tools overwhelm neurodivergent STEM learners</h2>
+          <p class="slide-lead">
+            In higher education, barriers for ADHD, dyslexic, and autistic students are rarely
+            conceptual ability — they are working-memory overload, sensory friction, and task-initiation paralysis.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card">
+              <div class="num-badge">1</div>
+              <h3>Simultaneous Lecture Overload</h3>
+              <p>
+                Listening, comprehending, and writing notes concurrently exceeds working-memory limits.
+                When attention drifts for 30 seconds, students lose the entire thread of the lecture.
+              </p>
+            </div>
+            <div class="card">
+              <div class="num-badge">2</div>
+              <h3>Verbose, Monolithic AI Responses</h3>
+              <p>
+                General-purpose chatbots respond with 600–1,000 word walls of prose and force repeated
+                prompt engineering, increasing cognitive fatigue instead of relieving it.
+              </p>
+            </div>
+            <div class="card">
+              <div class="num-badge">3</div>
+              <h3>Split Context Across Media</h3>
+              <p>
+                Students constantly jump between YouTube lectures, dense textbook PDFs, syllabi, and
+                note apps — losing citations and breaking focus on every context switch.
+              </p>
+            </div>
+            <div class="card">
+              <div class="num-badge">4</div>
+              <h3>Privacy, Offline &amp; Compliance Gaps</h3>
+              <p>
+                Lecture halls have unreliable Wi-Fi, raw classroom recordings are sensitive under
+                FERPA/GDPR, and public universities now face strict ADA Title II WCAG 2.1 AA mandates.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Problem Framing · Cognitive Load &amp; Higher-Ed Accessibility</span>
+          <span>3 / 10</span>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- SLIDE 4: DESIGN METHODOLOGY -->
+      <!-- =============================================================== -->
+      <section class="slide" data-notes="Explain how Cognitive Load Theory (Sweller), Universal Design for Learning (UDL), and strict prompt/interaction constraints guided every UI and agent engineering decision.">
+        <div class="slide-top">
+          <span class="kicker">03 · Design Methodology</span>
+          <span class="brand-mini">pears</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">Grounded in Cognitive Load Theory &amp; Universal Design</h2>
+          <p class="slide-lead">
+            Every interface surface and AI tool call in Pears obeys four measurable constraints
+            engineered to minimize extraneous load and preserve learner agency.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-4">
+            <div class="card-white">
+              <span class="pill pill-dark" style="margin-bottom:12px;">Constraint 01</span>
+              <h3>Strict Non-Verbosity</h3>
+              <p style="margin-top:6px;">
+                Hard system caps: <strong>&le; 28 words</strong> per chat reply, zero filler openers,
+                <strong>&le; 5 bullets</strong> (&le; 14 words each), and <strong>&le; 10 words</strong> per table cell.
+              </p>
+            </div>
+
+            <div class="card-white">
+              <span class="pill pill-blue" style="margin-bottom:12px;">Constraint 02</span>
+              <h3>&le; 3-Turn Chip Agent</h3>
+              <p style="margin-top:6px;">
+                Upon ingesting any source, Pears presents clickable <strong>Format Template Chips</strong>
+                so learners reach their desired format in 1–3 interactions — never blank-prompt paralysis.
+              </p>
+            </div>
+
+            <div class="card-white">
+              <span class="pill pill-emerald" style="margin-bottom:12px;">Constraint 03</span>
+              <h3>Dual-Panel Continuity</h3>
+              <p style="margin-top:6px;">
+                Starts as a calm single input, then expands into <strong>two collapsible &amp; expandable panels</strong>
+                so YouTube/PDF viewing and structured output coexist without tab switching.
+              </p>
+            </div>
+
+            <div class="card-white">
+              <span class="pill pill-amber" style="margin-bottom:12px;">Constraint 04</span>
+              <h3>Sensory Autonomy</h3>
+              <p style="margin-top:6px;">
+                1-click <strong>Crisp Light / Warm Paper / Calm Dark</strong>, Lexend / Atkinson /
+                OpenDyslexic fonts, adjustable line spacing, Reading Ruler, and Zero Motion mode.
+              </p>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:20px;">
+            <div>
+              <h3 style="margin-bottom:2px;">Guest-First Exploration &rarr; Authenticated Persistence</h3>
+              <p>Learners can test any source immediately with zero onboarding friction; signing in with Google or Email promotes their active session seamlessly into Cloud Firestore.</p>
+            </div>
+            <span class="pill pill-emerald" style="white-space:nowrap;">WCAG 2.2 AA Aligned</span>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Methodology · UDL + Cognitive Load Theory + Deterministic Agent Harness</span>
+          <span>4 / 10</span>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- SLIDE 5: SYSTEM & HYBRID AI ARCHITECTURE -->
+      <!-- =============================================================== -->
+      <section class="slide" data-notes="Walk through the 3-tier hybrid inference routing (On-Device Nano -> Firebase AI Logic -> Cloud Run Vertex AI), native YouTube video fallback, and Firestore + IndexedDB local-first data model.">
+        <div class="slide-top">
+          <span class="kicker">04 · System Architecture</span>
+          <span class="brand-mini">pears</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">3-Tier Hybrid On-Device &amp; Cloud AI Architecture</h2>
+          <p class="slide-lead">
+            Private, zero-cost, offline inference on Gemini Nano for short notes (&lt; 3,500 tokens),
+            with automatic cloud escalation to Gemini 3.8 Flash, Gemini 4 Hydrogen, and Gemini 3.8 TTS.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <svg viewBox="0 0 1080 345" width="100%" height="100%" style="max-height:340px;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#6b7280" />
+              </marker>
+            </defs>
+
+            <!-- Column 1: Clients -->
+            <rect x="8" y="14" width="230" height="316" rx="12" fill="#f9fafb" stroke="#e5e7eb" />
+            <text x="26" y="40" font-size="11" font-weight="600" fill="#6b7280" letter-spacing="0.06em">CLIENT PLATFORMS</text>
+
+            <rect x="24" y="58" width="198" height="72" rx="9" fill="#ffffff" stroke="#d1d5db" />
+            <text x="38" y="83" font-size="13" font-weight="600" fill="#111827">Pears Web (Next.js 15)</text>
+            <text x="38" y="102" font-size="11" fill="#6b7280">PWA · IndexedDB v2 · MediaRecorder</text>
+            <text x="38" y="118" font-size="10.5" fill="#047857">Cloud Run Assigned URL</text>
+
+            <rect x="24" y="144" width="198" height="72" rx="9" fill="#ffffff" stroke="#d1d5db" />
+            <text x="38" y="169" font-size="13" font-weight="600" fill="#111827">Pears Extension (MV3)</text>
+            <text x="38" y="188" font-size="11" fill="#6b7280">Chrome Side Panel · 1-Click Capture</text>
+            <text x="38" y="204" font-size="10.5" fill="#047857">Chrome Built-in Gemini Nano</text>
+
+            <rect x="24" y="230" width="198" height="82" rx="9" fill="#ffffff" stroke="#d1d5db" />
+            <text x="38" y="255" font-size="13" font-weight="600" fill="#111827">Pears Android (Kotlin)</text>
+            <text x="38" y="274" font-size="11" fill="#6b7280">Jetpack Compose · Room · API 26+</text>
+            <text x="38" y="290" font-size="10.5" fill="#047857">ML Kit GenAI Prompt (Nano 4)</text>
+
+            <!-- Arrows Col 1 -> Col 2 -->
+            <line x1="238" y1="172" x2="288" y2="172" stroke="#6b7280" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <!-- Column 2: Hybrid Router & Agent Harness -->
+            <rect x="294" y="14" width="276" height="316" rx="12" fill="#ffffff" stroke="#111827" stroke-width="1.4" />
+            <text x="312" y="40" font-size="11" font-weight="600" fill="#111827" letter-spacing="0.06em">HYBRID ROUTER &amp; AGENT HARNESS</text>
+
+            <rect x="312" y="58" width="240" height="74" rx="9" fill="#ecfdf5" stroke="#a7f3d0" />
+            <text x="326" y="81" font-size="12.5" font-weight="600" fill="#047857">Tier 1 · On-Device First</text>
+            <text x="326" y="99" font-size="11" fill="#065f46">Gemini Nano (&lt; 3,500 tokens)</text>
+            <text x="326" y="116" font-size="10.5" fill="#065f46">Offline · Private · Zero Cloud Cost</text>
+
+            <rect x="312" y="146" width="240" height="78" rx="9" fill="#eff6ff" stroke="#bfdbfe" />
+            <text x="326" y="169" font-size="12.5" font-weight="600" fill="#1d4ed8">Tier 2 · Firebase AI Logic SDK</text>
+            <text x="326" y="187" font-size="11" fill="#1e40af">PREFER_ON_DEVICE + Remote Config</text>
+            <text x="326" y="204" font-size="10.5" fill="#1e40af">App Check Limited-Use Replay Tokens</text>
+
+            <rect x="312" y="238" width="240" height="74" rx="9" fill="#f9fafb" stroke="#e5e7eb" />
+            <text x="326" y="261" font-size="12.5" font-weight="600" fill="#111827">Zod-Validated Format Tools (11)</text>
+            <text x="326" y="279" font-size="11" fill="#4b5563">Bullets · Table · Diagram · Steps · Tasks</text>
+            <text x="326" y="296" font-size="11" fill="#4b5563">Citations · Syllabus · Quick Check · TTS</text>
+
+            <!-- Arrows Col 2 -> Col 3 -->
+            <line x1="570" y1="110" x2="620" y2="110" stroke="#6b7280" stroke-width="1.6" marker-end="url(#arrow)" />
+            <line x1="570" y1="245" x2="620" y2="245" stroke="#6b7280" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <!-- Column 3: Google Cloud & Firebase Backend -->
+            <rect x="626" y="14" width="446" height="316" rx="12" fill="#f9fafb" stroke="#e5e7eb" />
+            <text x="644" y="40" font-size="11" font-weight="600" fill="#6b7280" letter-spacing="0.06em">GOOGLE CLOUD &amp; FIREBASE (pears-learning)</text>
+
+            <rect x="644" y="58" width="410" height="106" rx="9" fill="#111827" />
+            <text x="662" y="83" font-size="13" font-weight="600" fill="#ffffff">Tier 3 · Vertex AI Gemini Cloud Escalation</text>
+            <text x="662" y="104" font-size="11.5" fill="#d1d5db">• gemini-3.8-flash — Long docs, tables, native YouTube video analysis</text>
+            <text x="662" y="123" font-size="11.5" fill="#d1d5db">• gemini-4-hydrogen — Complex visual explainers &amp; deep reasoning</text>
+            <text x="662" y="142" font-size="11.5" fill="#d1d5db">• gemini-3.8-flash-lite-tts &amp; 3.8-flash-tts — 24 kHz PCM/WAV speech</text>
+
+            <rect x="644" y="180" width="198" height="132" rx="9" fill="#ffffff" stroke="#d1d5db" />
+            <text x="658" y="205" font-size="12.5" font-weight="600" fill="#111827">Identity &amp; Security</text>
+            <text x="658" y="226" font-size="11" fill="#4b5563">• Firebase Auth (Email + Google)</text>
+            <text x="658" y="245" font-size="11" fill="#4b5563">• Bearer ID Token Verification</text>
+            <text x="658" y="264" font-size="11" fill="#4b5563">• Owner-Only Firestore Rules</text>
+            <text x="658" y="283" font-size="11" fill="#4b5563">• Cloud Run IAM ADC (No Keys)</text>
+
+            <rect x="856" y="180" width="198" height="132" rx="9" fill="#ffffff" stroke="#d1d5db" />
+            <text x="870" y="205" font-size="12.5" font-weight="600" fill="#111827">Persistence &amp; Ops</text>
+            <text x="870" y="226" font-size="11" fill="#4b5563">• Cloud Firestore (nam5)</text>
+            <text x="870" y="245" font-size="11" fill="#4b5563">• Local IndexedDB Blobs (PDF)</text>
+            <text x="870" y="264" font-size="11" fill="#4b5563">• Remote Config Model Flags</text>
+            <text x="870" y="283" font-size="11" fill="#4b5563">• Cloud Run Auto-Scaling</text>
+          </svg>
+        </div>
+
+        <div class="slide-footer">
+          <span>Architecture · Hybrid On-Device First + Vertex AI Cloud Escalation</span>
+          <span>5 / 10</span>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- SLIDE 6: INTERFACE WALKTHROUGH I (ENTRY & LIVE RECORDING) -->
+      <!-- =============================================================== -->
+      <section class="slide" data-notes="Showcase the actual simplified landing experience and minimal Live Lecture Recorder with the ADHD 'I Lost Track' focus-rescue button.">
+        <div class="slide-top">
+          <span class="kicker">05 · Interface Walkthrough I</span>
+          <span class="brand-mini">pears</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">Zero-Friction Entry &amp; Calm Live Lecture Recording</h2>
+          <p class="slide-lead">
+            The main landing page <em>is</em> the calm entrant space — removing marketing noise,
+            multi-field forms, and visual clutter before studying begins.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2" style="align-items:stretch;">
+            <!-- UI Frame A: Main Landing -->
+            <div class="ui-frame">
+              <div class="ui-topbar">
+                <div class="dots"><span></span><span></span><span></span></div>
+                <span class="mono">pears · /</span>
+                <span>Notes · Sensory · Sign in</span>
+              </div>
+              <div style="padding:26px 24px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
+                <span class="pill pill-emerald" style="font-size:10px;margin-bottom:12px;">On-Device Gemini Nano</span>
+                <div style="font-size:20px;font-weight:600;letter-spacing:-0.03em;margin-bottom:6px;">
+                  What are we learning today?
+                </div>
+                <p style="font-size:11px;color:#6b7280;max-width:340px;margin-bottom:14px;">
+                  One calm step at a time. Drop a YouTube lecture, PDF, notes, or record live.
+                </p>
+                <div style="display:inline-flex;gap:4px;padding:3px;border-radius:9px;background:#f3f4f6;border:1px solid #e5e7eb;margin-bottom:12px;">
+                  <span class="mini-chip mini-chip-active">Add Material</span>
+                  <span class="mini-chip" style="border:none;background:transparent;">Record Live</span>
+                </div>
+                <div style="width:100%;border:1px solid #e5e7eb;border-radius:12px;padding:12px;text-align:left;background:#ffffff;">
+                  <div style="font-size:11px;color:#9ca3af;height:38px;">
+                    Paste a YouTube link, reading, or assignment...
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f3f4f6;padding-top:8px;">
+                    <span class="mini-chip">Upload PDF or file</span>
+                    <span class="mini-chip mini-chip-active">Start &rarr;</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- UI Frame B: Minimal Live Recorder -->
+            <div class="ui-frame">
+              <div class="ui-topbar">
+                <div class="dots"><span></span><span></span><span></span></div>
+                <span class="mono">Record Live · Offline Local</span>
+                <span style="color:#b45309;font-weight:600;">● REC</span>
+              </div>
+              <div style="padding:22px 24px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;">
+                <div style="width:42px;height:42px;border-radius:99px;background:#fef2f2;border:1px solid #fecaca;display:flex;align-items:center;justify-content:center;color:#dc2626;font-weight:700;font-size:14px;">
+                  ●
+                </div>
+                <div class="mono" style="font-size:22px;font-weight:600;">14:22</div>
+                <div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center;">
+                  <span class="mini-chip">Pause</span>
+                  <span class="mini-chip" style="background:#fffbeb;border-color:#fde68a;color:#92400e;">I Lost Track</span>
+                  <span class="mini-chip mini-chip-active">Save Note</span>
+                </div>
+                <div style="width:100%;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;text-align:left;">
+                  <div style="font-size:10px;font-weight:700;color:#92400e;margin-bottom:3px;">
+                    Quick Catch-Up · 14:18 (ADHD Focus Rescue)
+                  </div>
+                  <div style="font-size:11px;color:#78350f;line-height:1.45;">
+                    The lecturer just contrasted inductive vs. deductive thematic coding and explained why initial codes stay close to raw quotes.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>UI Walkthrough I · Minimalist Capture &amp; Cognitive Offloading</span>
+          <span>6 / 10</span>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- SLIDE 7: INTERFACE WALKTHROUGH II (2-PANEL EXPANDABLE WORKSPACE) -->
+      <!-- =============================================================== -->
+      <section class="slide" data-notes="Highlight the asymmetric 38%/62% split workspace where both panels collapse or expand independently — letting students keep watching YouTube or reading their PDF while exploring cited multi-format outputs.">
+        <div class="slide-top">
+          <span class="kicker">06 · Interface Walkthrough II</span>
+          <span class="brand-mini">pears</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">Two-Panel Collapsible &amp; Expandable Study Workspace</h2>
+          <p class="slide-lead">
+            Left panel (<strong>38%</strong>, expandable to 60%/100%) hosts the chip-driven agent &amp;
+            native <strong>YouTube / PDF viewer</strong>; right canvas (<strong>62%</strong>, expandable to 100%)
+            renders clean, cited outputs with 1-click export.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="ui-frame" style="flex:1;">
+            <div class="ui-topbar">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-weight:600;color:#111827;">pears</span>
+                <span>/</span>
+                <span style="color:#111827;font-weight:500;">Thematic Analysis — Qualitative Methods</span>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <span class="mini-chip">Everyday &#9662;</span>
+                <span class="mini-chip">Save</span>
+                <span class="mini-chip">Sensory</span>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:38% 62%;flex:1;min-height:0;">
+              <!-- Left Panel: Input / Chat / YouTube & PDF Source -->
+              <div style="border-right:1px solid #e5e7eb;display:flex;flex-direction:column;padding:12px 14px;gap:10px;background:#ffffff;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div style="display:inline-flex;gap:3px;background:#f3f4f6;padding:2px;border-radius:7px;">
+                    <span class="mini-chip mini-chip-active" style="font-size:9.5px;">Chat</span>
+                    <span class="mini-chip" style="border:none;background:transparent;font-size:9.5px;">Watch Video / PDF</span>
+                  </div>
+                  <span style="font-size:9.5px;color:#6b7280;">Expand &harr; · Collapse</span>
+                </div>
+
+                <!-- Mini embedded video pill -->
+                <div style="background:#111827;color:#ffffff;border-radius:8px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;font-size:10.5px;">
+                  <span>&#9654; Embedded YouTube / PDF Reader</span>
+                  <span class="mono" style="color:#9ca3af;">04:12</span>
+                </div>
+
+                <div style="font-size:11px;font-weight:500;color:#111827;">
+                  Ready. Choose a format chip:
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                  <span class="mini-chip">Bullets</span>
+                  <span class="mini-chip mini-chip-active">Table</span>
+                  <span class="mini-chip">Diagram</span>
+                  <span class="mini-chip">Step-by-Step</span>
+                  <span class="mini-chip">Tasks</span>
+                  <span class="mini-chip">Quick Check</span>
+                  <span class="mini-chip">Syllabus Dates</span>
+                  <span class="mini-chip">Audio</span>
+                </div>
+
+                <div style="margin-top:auto;border:1px solid #e5e7eb;border-radius:9px;padding:7px 10px;font-size:10.5px;color:#9ca3af;display:flex;justify-content:space-between;">
+                  <span>Ask a quick follow-up (&le; 3 turns)...</span>
+                  <strong style="color:#111827;">&rarr;</strong>
+                </div>
+              </div>
+
+              <!-- Right Panel: Big Output Canvas -->
+              <div style="padding:12px 16px;background:#f9fafb;display:flex;flex-direction:column;gap:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div style="display:flex;gap:5px;">
+                    <span class="mini-chip mini-chip-active">Table</span>
+                    <span class="mini-chip">Quick Check</span>
+                    <span class="mini-chip">Audio</span>
+                  </div>
+                  <div style="display:flex;gap:5px;align-items:center;">
+                    <span class="pill pill-emerald" style="font-size:9.5px;padding:2px 7px;">Gemini 3.8</span>
+                    <span class="mini-chip">Export &#9662;</span>
+                    <span class="mini-chip">Full</span>
+                  </div>
+                </div>
+
+                <table class="clean-table" style="font-size:11px;">
+                  <thead>
+                    <tr>
+                      <th>Phase</th>
+                      <th>Core Action</th>
+                      <th>Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>1. Familiarize</strong></td>
+                      <td>Read transcript once; note raw impressions.</td>
+                      <td><span class="cite-tag">&#9654; 01:40</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>2. Initial Codes</strong></td>
+                      <td>Label short text chunks with plain tags.</td>
+                      <td><span class="cite-tag">&#9654; 04:12</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>3. Build Themes</strong></td>
+                      <td>Group related codes into 3–5 broad patterns.</td>
+                      <td><span class="cite-tag">&#9654; 07:55</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#6b7280;background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;padding:7px 10px;">
+                  <span>Click any <span class="cite-tag">&#9654; MM:SS</span> or <span class="cite-tag">&sect; p. N</span> pill to seek YouTube, PDF, or audio directly.</span>
+                  <strong style="color:#111827;">Notion · Docs · Anki · PDF</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>UI Walkthrough II · 38% / 62% Dual-Panel Layout with Clickable Source Citations</span>
+          <span>7 / 10</span>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- SLIDE 8: CORE FEATURES FOR HIGHER EDUCATION -->
+      <!-- =============================================================== -->
+      <section class="slide" data-notes="Summarize the six flagship academic capabilities engineered specifically for university neurodivergent STEM learners while keeping the UI whisper-clean.">
+        <div class="slide-top">
+          <span class="kicker">07 · Core Capabilities</span>
+          <span class="brand-mini">pears</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">Academic Features Engineered for Calm Productivity</h2>
+          <p class="slide-lead">
+            Six high-utility capabilities surfaced only as quiet chips or vault actions — preserving
+            a clutter-free workspace from first upload to exam revision.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card">
+              <h3>Source-Grounded Citations</h3>
+              <p>
+                Bullets, table rows, steps, and recall prompts cite exact <span class="mono">[MM:SS]</span>
+                timestamps or PDF pages. Clicking seeks the embedded player immediately — reducing
+                hallucination anxiety.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Native Multimodal YouTube</h3>
+              <p>
+                Combines fast caption extraction with automatic Vertex AI <span class="mono">gemini-3.8-flash</span>
+                direct video analysis when captions are unavailable or cloud-blocked.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Course Folders &amp; Syllabus Dates</h3>
+              <p>
+                Quiet <span class="mono">BIO 101</span> / <span class="mono">PSYC 204</span> folder pills
+                in Notes Vault plus 1-click syllabus upload extracting weekly micro-steps into
+                <strong>.ics</strong> and <strong>Google Calendar</strong>.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Low-Stress Active Recall</h3>
+              <p>
+                <strong>Quick Check</strong> generates 3 calm self-test prompts with gentle hints
+                and private self-rating — zero scores, zero red X marks, and zero streak shaming.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Gemini 3.8 Neural Audio</h3>
+              <p>
+                Client-side &amp; server-backed <span class="mono">gemini-3.8-flash-lite-tts</span> and
+                <span class="mono">3.8-flash-tts</span> synthesize single-speaker or 2-speaker study
+                dialogues (24 kHz PCM/WAV, 0.75x–1.5x).
+              </p>
+            </div>
+            <div class="card">
+              <h3>Universal Export &amp; Multi-Platform</h3>
+              <p>
+                1-click export to <strong>Notion / Markdown</strong>, <strong>Google Docs</strong>,
+                <strong>Anki (.csv)</strong>, and <strong>Clean Print / PDF</strong>, paired with our
+                Chrome Extension and Kotlin Android app.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Core Features · Built Without Adding Visual Noise</span>
+          <span>8 / 10</span>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- SLIDE 9: LIVE IMPLEMENTATION & VERIFICATION -->
+      <!-- =============================================================== -->
+      <section class="slide" data-notes="Present concrete engineering verification results from our live Google Cloud Run deployment on pears-learning — demonstrating this is a working production system, not just mockups.">
+        <div class="slide-top">
+          <span class="kicker">08 · Implementation &amp; Verification</span>
+          <span class="brand-mini">pears</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">Live Production Build &amp; End-to-End Verification</h2>
+          <p class="slide-lead">
+            Provisioned on a dedicated GCP/Firebase project (<span class="mono">pears-learning</span>)
+            with three registered apps, automated Cloud Build container delivery, and live smoke-test verification.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <table class="clean-table">
+            <thead>
+              <tr>
+                <th>Subsystem</th>
+                <th>Implementation Stack</th>
+                <th>Live Verification Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Web Platform</strong></td>
+                <td>Next.js 15 App Router, React 19, TypeScript, Tailwind, KaTeX, Mermaid</td>
+                <td><span class="pill pill-emerald">LIVE · Cloud Run rev 00005-qn6</span> &nbsp;0 TS errors</td>
+              </tr>
+              <tr>
+                <td><strong>Hybrid AI &amp; Citations</strong></td>
+                <td>Chrome Nano &rarr; Firebase AI Logic &rarr; Vertex AI <span class="mono">gemini-3.8-flash</span></td>
+                <td><span class="pill pill-emerald">200 OK</span> &nbsp;Verified Syllabus JSON + 7,885-char YouTube extraction</td>
+              </tr>
+              <tr>
+                <td><strong>Neural Audio (TTS)</strong></td>
+                <td><span class="mono">gemini-3.8-flash-lite-tts</span> &amp; <span class="mono">3.8-flash-tts</span> (<span class="mono">SpeechMetadata</span>)</td>
+                <td><span class="pill pill-emerald">200 OK</span> &nbsp;Synthesized 361 KB live <span class="mono">audio/wav</span> clip</td>
+              </tr>
+              <tr>
+                <td><strong>Auth &amp; Cloud DB</strong></td>
+                <td>Firebase Auth (Email + Google Modal), Firebase Admin, Firestore (<span class="mono">nam5</span>)</td>
+                <td><span class="pill pill-emerald">Verified</span> &nbsp;Unauth <span class="mono">401</span> &rarr; Signed-in ID token <span class="mono">200 OK</span></td>
+              </tr>
+              <tr>
+                <td><strong>Extension &amp; Android</strong></td>
+                <td>Chrome MV3 Side Panel (<span class="mono">apps/extension</span>) &amp; Kotlin Compose (<span class="mono">app.pears.android</span>)</td>
+                <td><span class="pill pill-blue">Registered</span> &nbsp;Firebase App IDs + <span class="mono">google-services.json</span> ready</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="slide-footer">
+          <span>Verification · Measured Live on pears-learning (November 24, 2026)</span>
+          <span>9 / 10</span>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- SLIDE 10: ROADMAP & RESEARCH EVALUATION -->
+      <!-- =============================================================== -->
+      <section class="slide" data-notes="Close with our consortium roadmap across University of Plymouth, The Open University, Pye Interactive Limited, University of the Ryukyus, and TECwomen CIC, and invite feedback on pilot protocols and evaluation metrics.">
+        <div class="slide-top">
+          <span class="kicker">09 · Consortium Roadmap &amp; Evaluation</span>
+          <span class="brand-mini">pears</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">Path to Campus-Wide Deployment &amp; Research Study</h2>
+          <p class="slide-lead">
+            Scaling from working multi-platform prototype to institutional accessibility procurement
+            and empirical evaluation with neurodivergent student cohorts.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card">
+              <span class="pill pill-emerald" style="margin-bottom:10px;">Phase A · Next</span>
+              <h3>Cloud Media &amp; Security Lock</h3>
+              <p>
+                Cloud Storage for Firebase cross-device PDF/audio sync, millisecond audio-synced
+                bullets, Google OAuth Console activation, App Check replay protection, and 30 RPM quotas.
+              </p>
+            </div>
+            <div class="card">
+              <span class="pill pill-blue" style="margin-bottom:10px;">Phase B · Campus</span>
+              <h3>University Integration</h3>
+              <p>
+                Campus SSO (SAML 2.0 / Entra ID / Okta), Canvas &amp; Moodle LTI 1.3 launch, VPAT 2.5
+                (ADA Title II WCAG 2.2 AA), FERPA/GDPR zero-data-retention, and anonymized admin portal.
+              </p>
+            </div>
+            <div class="card-dark">
+              <span class="pill" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.2);margin-bottom:10px;">Phase C · Study</span>
+              <h3>Empirical HCI Evaluation</h3>
+              <p>
+                Within-subject study comparing Pears vs. standard LLM chat on
+                <strong>NASA-TLX cognitive load</strong>, assignment <strong>task-initiation latency</strong>,
+                and 7-day <strong>active-recall retention</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div class="card-white" style="margin-top:16px;padding:14px 18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+              <div class="mono" style="font-size:11.5px;font-weight:600;color:#111827;">
+                Live Demo · https://pears-web-100628703692.us-central1.run.app
+              </div>
+              <div style="font-size:11px;color:#6b7280;">
+                Funded by <strong>The Royal Academy of Engineering</strong> · <strong>&copy; 2026 Pears</strong>
+              </div>
+            </div>
+            <div style="font-size:11px;color:#374151;margin-top:6px;">
+              University of Plymouth · The Open University · Pye Interactive Limited (Job Oyebisi) · University of the Ryukyus · TECwomen CIC
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Engineering Inclusion · Funded by The Royal Academy of Engineering</span>
+          <span>10 / 10</span>
+        </div>
+      </section>
+
+      <div class="progress-bar" id="progressBar" style="width:10%"></div>
+    </div>
+  </div>
+
+  <!-- Speaker Notes Overlay (Press N) -->
+  <div class="notes-drawer" id="notesDrawer">
+    <strong>Speaker Notes (Press N to hide)</strong>
+    <div id="notesText"></div>
+  </div>
+
+  <!-- Clean Floating Controls -->
+  <div class="controls" aria-label="Presentation controls">
+    <button type="button" id="prevBtn" title="Previous slide (Left Arrow)">&larr; Prev</button>
+    <span class="mono" id="counter" style="font-size:11px;color:#6b7280;padding:0 4px;">1 / 10</span>
+    <button type="button" id="nextBtn" title="Next slide (Right Arrow / Space)">Next &rarr;</button>
+    <span style="color:#e5e7eb;">|</span>
+    <button type="button" id="notesBtn" title="Toggle Speaker Notes (N)">Notes</button>
+    <button type="button" id="fsBtn" title="Fullscreen (F)">Fullscreen</button>
+    <button type="button" id="printBtn" title="Save clean 16:9 PDF">Print / PDF</button>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    const progressBar = document.getElementById('progressBar');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const notesDrawer = document.getElementById('notesDrawer');
+    const notesText = document.getElementById('notesText');
+
+    let index = 0;
+
+    function renderSlide(nextIdx) {
+      index = Math.max(0, Math.min(slides.length - 1, nextIdx));
+      slides.forEach((el, i) => el.classList.toggle('active', i === index));
+      counter.textContent = `${index + 1} / ${slides.length}`;
+      progressBar.style.width = `${((index + 1) / slides.length) * 100}%`;
+      prevBtn.disabled = index === 0;
+      nextBtn.disabled = index === slides.length - 1;
+      notesText.textContent = slides[index].dataset.notes || '';
+      history.replaceState(null, '', `#slide-${index + 1}`);
+    }
+
+    prevBtn.addEventListener('click', () => renderSlide(index - 1));
+    nextBtn.addEventListener('click', () => renderSlide(index + 1));
+    document.getElementById('notesBtn').addEventListener('click', () => {
+      notesDrawer.classList.toggle('open');
+    });
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+    document.getElementById('fsBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        renderSlide(index + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        renderSlide(index - 1);
+      } else if (e.key.toLowerCase() === 'n') {
+        notesDrawer.classList.toggle('open');
+      } else if (e.key.toLowerCase() === 'f') {
+        document.getElementById('fsBtn').click();
+      }
+    });
+
+    const hashMatch = window.location.hash.match(/slide-(\d+)/);
+    renderSlide(hashMatch ? Number(hashMatch[1]) - 1 : 0);
+  </script>
+</body>
+</html>

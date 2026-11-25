@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Pears Extension",
+  "version": "1.0.0",
+  "description": "Calm, accessible study companion for neurodivergent students. Capture any YouTube lecture, PDF, or reading into Pears or summarize privately on-device with Gemini Nano.",
+  "permissions": ["activeTab", "scripting", "sidePanel", "storage"],
+  "action": {
+    "default_title": "Open Pears Side Panel"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

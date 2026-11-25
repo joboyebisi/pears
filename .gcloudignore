@@ -1,0 +1,12 @@
+.git
+.gitignore
+.agents
+node_modules
+.next
+docs
+apps/android
+apps/extension
+apps/web/.next
+apps/web/.env.local
+*.log
+*.pptx

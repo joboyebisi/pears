@@ -1,0 +1,22 @@
+{
+  "name": "pears",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pears — Calm, accessible hybrid on-device + cloud AI learning workspace for neurodivergent students (Web, Chrome Extension, Android).",
+  "workspaces": [
+    "packages/*",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@pears/web",
+    "build": "npm run build --workspace=@pears/web",
+    "start": "npm run start --workspace=@pears/web",
+    "lint": "npm run lint --workspace=@pears/web",
+    "type-check": "npm run type-check --workspace=@pears/web",
+    "firebase:deploy:rules": "npx -y firebase-tools@latest deploy --only firestore:rules,storage --project pears-learning",
+    "firebase:deploy:config": "npx -y firebase-tools@latest deploy --only remoteconfig --project pears-learning"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pears Extension</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --surface: #f9fafb;
+        --border: #e5e7eb;
+        --text: #111827;
+        --muted: #6b7280;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.65;
+        padding: 16px;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 14px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .mark {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: #111827;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+      }
+      .pill {
+        font-size: 10px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #ecfdf5;
+        color: #047857;
+        font-weight: 600;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        margin-bottom: 12px;
+      }
+      .label {
+        font-size: 11px;
+        color: var(--muted);
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .title {
+        font-size: 13px;
+        font-weight: 600;
+        margin: 0;
+      }
+      .url {
+        font-size: 11px;
+        color: var(--muted);
+        word-break: break-all;
+        margin-top: 4px;
+      }
+      button {
+        width: 100%;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        margin-bottom: 8px;
+      }
+      .btn-primary {
+        background: #111827;
+        color: #ffffff;
+        border-color: #111827;
+      }
+      .btn-secondary {
+        background: #ffffff;
+        color: #111827;
+      }
+      #summaryBox {
+        white-space: pre-wrap;
+        font-size: 12px;
+        color: #374151;
+      }
+      input[type='url'] {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        font-size: 11px;
+        margin-top: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="header">
+      <div class="brand">
+        <svg width="22" height="22" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="28" height="28" rx="7" fill="#111827"/>
+          <path d="M15.2 6.2C16.8 5.2 18.8 5.2 19.6 6.2C18.9 7.5 17.2 8.2 15.4 7.7C15.1 7.3 15 6.7 15.2 6.2Z" fill="#FFFFFF"/>
+          <path d="M14 6.5V9.1" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M14 9C11.9 9 10.9 10.6 10.5 12.4C10.1 14.1 8.5 15.4 8.5 17.8C8.5 20.6 10.8 22.5 14 22.5C17.2 22.5 19.5 20.6 19.5 17.8C19.5 15.4 17.9 14.1 17.5 12.4C17.1 10.6 16.1 9 14 9Z" fill="#FFFFFF"/>
+        </svg>
+        <span>Pears</span>
+      </div>
+      <span id="nanoPill" class="pill">Checking Nano…</span>
+    </header>
+
+    <section class="card">
+      <div class="label">Active Page</div>
+      <p id="pageTitle" class="title">Reading active tab…</p>
+      <div id="pageUrl" class="url"></div>
+    </section>
+
+    <button id="openWorkspaceBtn" class="btn-primary">Open in Pears Workspace →</button>
+    <button id="quickSummarizeBtn" class="btn-secondary">Quick On-Device Bullet Summary</button>
+
+    <section id="summaryCard" class="card" style="display: none">
+      <div class="label">Concise Key Points (On-Device)</div>
+      <div id="summaryBox"></div>
+    </section>
+
+    <section class="card">
+      <label class="label" for="webBaseUrl">Pears Web URL (Cloud Run / Local)</label>
+      <input id="webBaseUrl" type="url" placeholder="https://pears-web-100628703692.us-central1.run.app" />
+    </section>
+
+    <script src="sidepanel.js"></script>
+  </body>
+</html>
