@@ -31,6 +31,8 @@ apps/extension/dist/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+~$*
+*.tsbuildinfo
 
 # Firebase
 .firebase/
