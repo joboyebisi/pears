@@ -49,6 +49,17 @@ export const ACCESSIBILITY_FONTS = [
 ] as const;
 export type AccessibilityFont = (typeof ACCESSIBILITY_FONTS)[number];
 
+export const FONT_SCALES = ['sm', 'md', 'lg', 'xl', 'xxl'] as const;
+export type FontScale = (typeof FONT_SCALES)[number];
+
+export const FONT_SCALE_PERCENT: Record<FontScale, number> = {
+  sm: 94,
+  md: 100,
+  lg: 112.5,
+  xl: 125,
+  xxl: 137.5,
+};
+
 export const APP_LOCALES = ['en', 'ja'] as const;
 export type AppLocale = (typeof APP_LOCALES)[number];
 
@@ -72,6 +83,7 @@ export const AccessibilityPreferencesSchema = z.object({
   furiganaAssist: z.boolean().default(true),
   theme: z.enum(ACCESSIBILITY_THEMES).default('crisp_light'),
   fontFamily: z.enum(ACCESSIBILITY_FONTS).default('inter'),
+  fontScale: z.enum(FONT_SCALES).default('md'),
   lineHeight: z.number().min(1.2).max(2.5).default(1.75),
   letterSpacing: z.enum(['normal', 'relaxed', 'wide']).default('normal'),
   readingRuler: z.boolean().default(false),
@@ -192,6 +204,12 @@ export const CohortAdaptedBriefSchema = z.object({
 
 export type CohortAdaptedBrief = z.infer<typeof CohortAdaptedBriefSchema>;
 
+export const MEETING_PLATFORMS = ['zoom', 'teams', 'meet', 'other'] as const;
+export type MeetingPlatform = (typeof MEETING_PLATFORMS)[number];
+
+export const LMS_PLATFORMS = ['canvas', 'moodle', 'google_classroom', 'blackboard', 'other'] as const;
+export type LmsPlatform = (typeof LMS_PLATFORMS)[number];
+
 export const CourseSchema = z.object({
   id: z.string(),
   code: z.string().min(2).max(24),
@@ -199,6 +217,12 @@ export const CourseSchema = z.object({
   term: z.string().max(40).default('2026–2027'),
   institution: z.string().max(120).default(''),
   teachingLanguage: z.enum(['en', 'ja']).default('en'),
+  meetingPlatform: z.enum(MEETING_PLATFORMS).optional(),
+  meetingUrl: z.string().max(1000).optional(),
+  lmsPlatform: z.enum(LMS_PLATFORMS).optional(),
+  lmsUrl: z.string().max(1000).optional(),
+  syllabusUrl: z.string().max(1000).optional(),
+  scheduleNote: z.string().max(200).optional(),
   joinCode: z.string().min(4).max(12),
   lecturerUid: z.string(),
   lecturerName: z.string().max(80).default('Lecturer'),
@@ -219,6 +243,10 @@ export const CourseTopicSchema = z.object({
   weekLabel: z.string().max(40).default('Week 1'),
   sourceType: z.enum(['pdf', 'slides', 'notes', 'youtube']).default('notes'),
   fileName: z.string().max(180).optional(),
+  slidesUrl: z.string().max(1000).optional(),
+  videoMeetingUrl: z.string().max(1000).optional(),
+  readingUrl: z.string().max(1000).optional(),
+  instructions: z.string().max(2000).optional(),
   rawContent: z.string().max(120000),
   adaptedCohortBrief: CohortAdaptedBriefSchema.optional(),
   createdAt: z.string(),
@@ -252,12 +280,37 @@ export const CourseQuestionSchema = z.object({
 
 export type CourseQuestion = z.infer<typeof CourseQuestionSchema>;
 
+// AI Assessment Scale (Perkins et al. 2024–2025) adapted for Accessible STEM:
+// Sensory accessibility (font scaling, Warm Paper, Reading Ruler) ALWAYS stays active!
+export const ASSIGNMENT_AI_POLICIES = [
+  'no_ai',
+  'accessibility_only',
+  'ai_assisted_disclosed',
+] as const;
+export type AssignmentAiPolicy = (typeof ASSIGNMENT_AI_POLICIES)[number];
+
+export const ASSIGNMENT_RESPONSE_MODES = [
+  'writing',
+  'coding',
+  'maths',
+  'pdf_notes',
+] as const;
+export type AssignmentResponseMode = (typeof ASSIGNMENT_RESPONSE_MODES)[number];
+
 export const CourseAssignmentSchema = z.object({
   id: z.string(),
   courseId: z.string(),
   title: z.string().min(2).max(180),
   instructions: z.string().min(4).max(20000),
   dueDateIso: z.string().max(32).default(''),
+  aiPolicy: z.enum(ASSIGNMENT_AI_POLICIES).default('accessibility_only'),
+  aiPolicyNote: z.string().max(500).default(''),
+  allowedModes: z
+    .array(z.enum(ASSIGNMENT_RESPONSE_MODES))
+    .min(1)
+    .max(4)
+    .default(['writing', 'coding', 'maths']),
+  provenanceRecommended: z.boolean().default(true),
   firstFiveMinStarter: z.string().max(300).default(''),
   starterSteps: z.array(z.string().max(200)).max(8).default([]),
   createdAt: z.string(),
@@ -265,16 +318,65 @@ export const CourseAssignmentSchema = z.object({
 
 export type CourseAssignment = z.infer<typeof CourseAssignmentSchema>;
 
+export const ProvenanceSnapshotSchema = z.object({
+  atIso: z.string().max(40),
+  elapsedSec: z.number().min(0),
+  charCount: z.number().int().min(0),
+  preview: z.string().max(3000),
+});
+
+export type ProvenanceSnapshot = z.infer<typeof ProvenanceSnapshotSchema>;
+
+export const ProvenanceAiEventSchema = z.object({
+  atIso: z.string().max(40),
+  action: z.string().max(120),
+  category: z.enum(['accessibility', 'generative']),
+});
+
+export type ProvenanceAiEvent = z.infer<typeof ProvenanceAiEventSchema>;
+
+export const SubmissionProvenanceSchema = z.object({
+  sharedByStudent: z.boolean().default(false),
+  sharedFields: z.object({
+    aiCompliance: z.boolean().default(true),
+    activeTime: z.boolean().default(true),
+    typingRatio: z.boolean().default(true),
+    revisionTimeline: z.boolean().default(true),
+  }),
+  aiPolicyAtSubmission: z.enum(ASSIGNMENT_AI_POLICIES).default('accessibility_only'),
+  studioEnforcedNoAi: z.boolean().default(false),
+  activeSeconds: z.number().min(0).optional(),
+  sessionCount: z.number().int().min(1).optional(),
+  editEventsCount: z.number().int().min(0).optional(),
+  typedChars: z.number().int().min(0).optional(),
+  deletedChars: z.number().int().min(0).optional(),
+  pastedChars: z.number().int().min(0).optional(),
+  pasteEventsCount: z.number().int().min(0).optional(),
+  largePasteCount: z.number().int().min(0).optional(),
+  aiGenerativeCalls: z.number().int().min(0).optional(),
+  aiAccessibilityCalls: z.number().int().min(0).optional(),
+  aiEvents: z.array(ProvenanceAiEventSchema).max(30).optional(),
+  snapshots: z.array(ProvenanceSnapshotSchema).max(24).optional(),
+  integrityHash: z.string().max(128).optional(),
+  capturedAt: z.string().max(40).optional(),
+});
+
+export type SubmissionProvenance = z.infer<typeof SubmissionProvenanceSchema>;
+
 export const AssignmentSubmissionSchema = z.object({
   id: z.string(),
   assignmentId: z.string(),
   courseId: z.string(),
   studentUid: z.string(),
   studentName: z.string().max(80),
-  format: z.enum(['text', 'workspace_link', 'pdf_notes', 'checklist']).default('text'),
+  format: z
+    .enum(['writing', 'coding', 'maths', 'text', 'workspace_link', 'pdf_notes', 'checklist'])
+    .default('writing'),
+  codeLanguage: z.string().max(32).optional(),
   content: z.string().min(2).max(60000),
   workspaceId: z.string().max(128).optional(),
   fileName: z.string().max(180).optional(),
+  provenance: SubmissionProvenanceSchema.optional(),
   status: z.enum(['submitted', 'reviewed']).default('submitted'),
   lecturerFeedback: z.string().max(4000).optional(),
   submittedAt: z.string(),

@@ -39,6 +39,7 @@ import type {
 } from '@pears/shared';
 import { PearsLogo } from '@/components/PearsLogo';
 import { SensoryBar } from '@/components/SensoryBar';
+import { FontScaleQuickControl } from '@/components/FontScaleQuickControl';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { AuthModal } from '@/components/AuthModal';
 import { ArtifactCanvas } from '@/components/ArtifactCanvas';
@@ -446,6 +447,8 @@ export default function WorkspacePage() {
             <option value="university">{copy.workspace.readingLevels.university}</option>
           </select>
 
+          <FontScaleQuickControl />
+
           <LanguageToggle />
 
           <button
@@ -589,8 +592,8 @@ export default function WorkspacePage() {
                         {copy.workspace.readyPromptSuffix}
                       </p>
 
-                      {/* Clean Clickable Template Format Chips */}
-                      <div className="flex flex-wrap gap-1.5">
+                      {/* Accessible, Enlarged Clickable Template Format Chips (WCAG 2.2 friendly targets) */}
+                      <div className="flex flex-wrap gap-2">
                         {TEMPLATE_CHIPS.map((chip) => {
                           const Icon = chip.icon;
                           return (
@@ -599,10 +602,10 @@ export default function WorkspacePage() {
                               type="button"
                               disabled={busy}
                               onClick={() => void handleTriggerFormat(chip.id)}
-                              className="inline-flex items-center gap-1.5 rounded-lg border pears-border pears-card px-3 py-1.5 text-xs font-medium pears-text-body transition-all hover:border-gray-900 hover:pears-text disabled:opacity-45"
+                              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border pears-border pears-card px-4 py-2 text-sm font-medium pears-text-body transition-all hover:border-gray-900 hover:pears-text disabled:opacity-45"
                             >
-                              <Icon className="h-3.5 w-3.5 pears-text-muted" />
-                              {copy.workspace.chips[chip.id]}
+                              <Icon className="h-4 w-4 flex-shrink-0 pears-text-muted" />
+                              <span>{copy.workspace.chips[chip.id]}</span>
                             </button>
                           );
                         })}
@@ -685,7 +688,7 @@ export default function WorkspacePage() {
                 {/* Bottom Input + 1-Tap Refinement Chips */}
                 <div className="border-t pears-border pears-bg p-3.5">
                   {hasArtifacts && (
-                    <div className="mb-2 flex gap-1.5 overflow-x-auto no-scrollbar">
+                    <div className="mb-2.5 flex gap-2 overflow-x-auto no-scrollbar">
                       {[
                         {
                           label: copy.workspace.refinements.shorter,
@@ -733,7 +736,7 @@ export default function WorkspacePage() {
                           type="button"
                           disabled={busy}
                           onClick={() => void handleTriggerFormat(chip.fmt, chip.p)}
-                          className="whitespace-nowrap rounded-full border pears-border pears-surface px-2.5 py-1 text-[11px] font-medium pears-text-body hover:border-gray-400 disabled:opacity-45"
+                          className="min-h-[36px] whitespace-nowrap rounded-full border pears-border pears-surface px-3.5 py-1.5 text-sm font-medium pears-text-body hover:border-gray-900 disabled:opacity-45"
                         >
                           {chip.label}
                         </button>

@@ -1,12 +1,21 @@
 import { NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
+import { ASSIGNMENT_AI_POLICIES, ASSIGNMENT_RESPONSE_MODES } from '@pears/shared';
 import { getAdminDb, verifyRequestUser } from '@/lib/firebase/admin';
 
 const CreateAssignmentSchema = z.object({
   title: z.string().min(2).max(180),
   instructions: z.string().min(4).max(20000),
   dueDateIso: z.string().max(32).default(''),
+  aiPolicy: z.enum(ASSIGNMENT_AI_POLICIES).default('accessibility_only'),
+  aiPolicyNote: z.string().max(500).default(''),
+  allowedModes: z
+    .array(z.enum(ASSIGNMENT_RESPONSE_MODES))
+    .min(1)
+    .max(4)
+    .default(['writing', 'coding', 'maths']),
+  provenanceRecommended: z.boolean().default(true),
   firstFiveMinStarter: z.string().max(300).default(''),
   starterSteps: z.array(z.string().max(200)).max(8).default([]),
 });
@@ -40,6 +49,10 @@ export async function POST(
       title: parsed.title.trim(),
       instructions: parsed.instructions.trim(),
       dueDateIso: parsed.dueDateIso.trim(),
+      aiPolicy: parsed.aiPolicy,
+      aiPolicyNote: parsed.aiPolicyNote.trim(),
+      allowedModes: parsed.allowedModes,
+      provenanceRecommended: parsed.provenanceRecommended,
       firstFiveMinStarter: parsed.firstFiveMinStarter.trim(),
       starterSteps: parsed.starterSteps,
       createdAt: FieldValue.serverTimestamp(),

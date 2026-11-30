@@ -3,11 +3,21 @@
 import { useState } from 'react';
 import { SlidersHorizontal, Sun, BookOpen, Moon, RotateCcw, X } from 'lucide-react';
 import { useAccessibility } from '@/lib/accessibility/theme-context';
-import type { AccessibilityFont, AccessibilityTheme, AiOutputLanguage } from '@pears/shared';
+import {
+  FONT_SCALES,
+  FONT_SCALE_PERCENT,
+  type AccessibilityFont,
+  type AccessibilityTheme,
+  type AiOutputLanguage,
+  type FontScale,
+} from '@pears/shared';
 
 export function SensoryBar() {
-  const { prefs, copy, updatePrefs, resetPrefs } = useAccessibility();
+  const { prefs, locale, copy, updatePrefs, stepFontScale, resetPrefs } = useAccessibility();
   const [open, setOpen] = useState(false);
+  const isJa = locale === 'ja';
+  const currentScaleIdx = FONT_SCALES.indexOf(prefs.fontScale);
+  const scalePct = Math.round(FONT_SCALE_PERCENT[prefs.fontScale] || 100);
 
   const themes: Array<{ id: AccessibilityTheme; label: string; icon: typeof Sun }> = [
     { id: 'crisp_light', label: copy.sensory.themes.crisp_light, icon: Sun },
@@ -60,6 +70,58 @@ export function SensoryBar() {
           </div>
 
           <div className="space-y-4 text-xs">
+            {/* WCAG 2.2 Accessible Text Size Scaling (A- / % / A+) */}
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <p className="font-medium pears-text-muted">
+                  {isJa ? '文字サイズ（アプリ全体に適用）' : 'Text Size (App-Wide)'}
+                </p>
+                <span className="font-mono text-[11px] font-semibold pears-text">{scalePct}%</span>
+              </div>
+              <div
+                role="group"
+                aria-label={isJa ? '文字サイズ調整' : 'Text size controls'}
+                className="grid grid-cols-5 gap-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => stepFontScale(-1)}
+                  disabled={currentScaleIdx <= 0}
+                  aria-label={isJa ? '文字を小さくする' : 'Decrease text size'}
+                  className="min-h-[36px] rounded-lg border pears-border pears-surface text-xs font-bold pears-text hover:border-gray-900 disabled:opacity-35"
+                >
+                  A−
+                </button>
+                {(['md', 'lg', 'xl'] as FontScale[]).map((sc) => {
+                  const active = prefs.fontScale === sc;
+                  const lbl = sc === 'md' ? '100%' : sc === 'lg' ? '113%' : '125%';
+                  return (
+                    <button
+                      key={sc}
+                      type="button"
+                      onClick={() => updatePrefs({ fontScale: sc })}
+                      className={`min-h-[36px] rounded-lg border text-[11px] font-medium transition-colors ${
+                        active
+                          ? 'border-gray-900 bg-gray-900 text-white'
+                          : 'pears-border pears-text-body hover:opacity-80'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => stepFontScale(1)}
+                  disabled={currentScaleIdx >= FONT_SCALES.length - 1}
+                  aria-label={isJa ? '文字を大きくする' : 'Increase text size'}
+                  className="min-h-[36px] rounded-lg border pears-border pears-surface text-sm font-bold pears-text hover:border-gray-900 disabled:opacity-35"
+                >
+                  A+
+                </button>
+              </div>
+            </div>
+
             {/* Theme */}
             <div>
               <p className="mb-1.5 font-medium pears-text-muted">{copy.sensory.colorTheme}</p>

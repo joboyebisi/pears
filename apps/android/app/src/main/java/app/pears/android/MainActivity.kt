@@ -58,9 +58,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,9 +77,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -197,9 +201,11 @@ fun PearsAndroidApp(
     syncRepo: PearsCloudSyncRepository
 ) {
     val context = LocalContext.current
+    val baseDensity = LocalDensity.current
     val scope = rememberCoroutineScope()
 
     var sensoryTheme by remember { mutableStateOf(PearsSensoryTheme.CRISP_LIGHT) }
+    var fontScaleMultiplier by remember { mutableFloatStateOf(1.0f) } // 1.0f -> 1.13f -> 1.25f -> 1.38f
     var isJa by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) } // 0=Capture, 1=Workspace, 2=Notes, 3=Passport
     var captureMode by remember { mutableIntStateOf(0) } // 0=Add Material, 1=Record Live
@@ -289,6 +295,14 @@ fun PearsAndroidApp(
         return "$header\n\n${if (isJa) "講義・実習で特に助かる配慮:" else "Classroom & Lab Practices That Help Me:"}\n$lines$extra\n\nSynced via Pears (Engineering Inclusion · Royal Academy of Engineering)"
     }
 
+    val scaledDensity = remember(baseDensity, fontScaleMultiplier) {
+        Density(
+            density = baseDensity.density,
+            fontScale = baseDensity.fontScale * fontScaleMultiplier
+        )
+    }
+
+    CompositionLocalProvider(LocalDensity provides scaledDensity) {
     Scaffold(
         containerColor = sensoryTheme.bg,
         topBar = {
@@ -316,6 +330,23 @@ fun PearsAndroidApp(
                     }
                 },
                 actions = {
+                    TextButton(
+                        onClick = {
+                            fontScaleMultiplier = when {
+                                fontScaleMultiplier < 1.1f -> 1.13f
+                                fontScaleMultiplier < 1.2f -> 1.25f
+                                fontScaleMultiplier < 1.3f -> 1.38f
+                                else -> 1.0f
+                            }
+                        }
+                    ) {
+                        Text(
+                            if (fontScaleMultiplier > 1.05f) "A+ ${(fontScaleMultiplier * 100).toInt()}%" else "A+",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = sensoryTheme.ink
+                        )
+                    }
                     TextButton(onClick = { isJa = !isJa }) {
                         Text(
                             if (isJa) "EN" else "日本語",
@@ -1172,5 +1203,6 @@ fun PearsAndroidApp(
                 }
             }
         )
+    }
     }
 }

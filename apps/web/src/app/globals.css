@@ -82,6 +82,34 @@
 html {
   background-color: var(--pears-bg);
   color: var(--pears-text);
+  font-size: 100%;
+}
+
+/* WCAG 2.2 Root rem Text Scaling — scales all rem-based typography & spacing proportionally */
+html[data-pears-font-scale='sm'] {
+  font-size: 94%;
+}
+
+html[data-pears-font-scale='md'] {
+  font-size: 100%;
+}
+
+html[data-pears-font-scale='lg'] {
+  font-size: 112.5%;
+}
+
+html[data-pears-font-scale='xl'] {
+  font-size: 125%;
+}
+
+html[data-pears-font-scale='xxl'] {
+  font-size: 137.5%;
+}
+
+/* WCAG 2.2 2.4.13 High-Visibility Keyboard Focus */
+:focus-visible {
+  outline: 2px solid var(--pears-text);
+  outline-offset: 2px;
 }
 
 body {

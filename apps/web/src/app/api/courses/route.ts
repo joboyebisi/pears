@@ -9,7 +9,21 @@ const CreateCourseSchema = z.object({
   term: z.string().max(40).default('2026–2027'),
   institution: z.string().max(120).default(''),
   teachingLanguage: z.enum(['en', 'ja']).default('en'),
+  meetingPlatform: z.enum(['zoom', 'teams', 'meet', 'other']).optional(),
+  meetingUrl: z.string().max(1000).optional(),
+  lmsPlatform: z.enum(['canvas', 'moodle', 'google_classroom', 'blackboard', 'other']).optional(),
+  lmsUrl: z.string().max(1000).optional(),
+  syllabusUrl: z.string().max(1000).optional(),
+  scheduleNote: z.string().max(200).optional(),
 });
+
+function sanitizeHttpUrl(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed.slice(0, 1000);
+  return undefined;
+}
 
 function generateJoinCode(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -52,6 +66,12 @@ export async function GET(req: Request) {
         term: d.term || '2026–2027',
         institution: d.institution || '',
         teachingLanguage: d.teachingLanguage === 'ja' ? 'ja' : 'en',
+        meetingPlatform: d.meetingPlatform || undefined,
+        meetingUrl: d.meetingUrl || undefined,
+        lmsPlatform: d.lmsPlatform || undefined,
+        lmsUrl: d.lmsUrl || undefined,
+        syllabusUrl: d.syllabusUrl || undefined,
+        scheduleNote: d.scheduleNote || undefined,
         joinCode: d.joinCode || '',
         lecturerUid: d.lecturerUid,
         lecturerName: d.lecturerName || 'Lecturer',
@@ -77,6 +97,12 @@ export async function GET(req: Request) {
         term: d.term || '2026–2027',
         institution: d.institution || '',
         teachingLanguage: d.teachingLanguage === 'ja' ? 'ja' : 'en',
+        meetingPlatform: d.meetingPlatform || undefined,
+        meetingUrl: d.meetingUrl || undefined,
+        lmsPlatform: d.lmsPlatform || undefined,
+        lmsUrl: d.lmsUrl || undefined,
+        syllabusUrl: d.syllabusUrl || undefined,
+        scheduleNote: d.scheduleNote || undefined,
         joinCode: d.joinCode || '',
         lecturerUid: d.lecturerUid,
         lecturerName: d.lecturerName || 'Lecturer',
@@ -120,12 +146,22 @@ export async function POST(req: Request) {
     const id = `crs_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     const joinCode = generateJoinCode();
 
+    const safeMeetingUrl = sanitizeHttpUrl(parsed.meetingUrl);
+    const safeLmsUrl = sanitizeHttpUrl(parsed.lmsUrl);
+    const safeSyllabusUrl = sanitizeHttpUrl(parsed.syllabusUrl);
+
     const record = {
       code: parsed.code.trim().toUpperCase(),
       title: parsed.title.trim(),
       term: parsed.term.trim() || '2026–2027',
       institution: parsed.institution.trim(),
       teachingLanguage: parsed.teachingLanguage,
+      ...(parsed.meetingPlatform ? { meetingPlatform: parsed.meetingPlatform } : {}),
+      ...(safeMeetingUrl ? { meetingUrl: safeMeetingUrl } : {}),
+      ...(parsed.lmsPlatform ? { lmsPlatform: parsed.lmsPlatform } : {}),
+      ...(safeLmsUrl ? { lmsUrl: safeLmsUrl } : {}),
+      ...(safeSyllabusUrl ? { syllabusUrl: safeSyllabusUrl } : {}),
+      ...(parsed.scheduleNote?.trim() ? { scheduleNote: parsed.scheduleNote.trim() } : {}),
       joinCode,
       lecturerUid: user.uid,
       lecturerName: user.name || user.email?.split('@')[0] || 'Lecturer',

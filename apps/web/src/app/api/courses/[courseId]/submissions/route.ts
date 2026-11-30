@@ -1,20 +1,66 @@
 import { NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
+import { SubmissionProvenanceSchema, type SubmissionProvenance } from '@pears/shared';
 import { getAdminDb, verifyRequestUser } from '@/lib/firebase/admin';
 
 const SubmitAssignmentSchema = z.object({
   assignmentId: z.string().min(1).max(128),
-  format: z.enum(['text', 'workspace_link', 'pdf_notes', 'checklist']).default('text'),
+  format: z
+    .enum(['writing', 'coding', 'maths', 'text', 'workspace_link', 'pdf_notes', 'checklist'])
+    .default('writing'),
+  codeLanguage: z.string().max(32).optional(),
   content: z.string().min(2).max(60000),
   workspaceId: z.string().max(128).optional(),
   fileName: z.string().max(180).optional(),
+  provenance: SubmissionProvenanceSchema.optional(),
 });
 
 const ReviewSubmissionSchema = z.object({
   submissionId: z.string().min(1).max(128),
   lecturerFeedback: z.string().min(2).max(4000),
 });
+
+/**
+ * Privacy-by-Design Server Filter:
+ * Strips any granular provenance metrics the student explicitly opted NOT to share.
+ */
+function filterGranularProvenance(prov?: SubmissionProvenance): SubmissionProvenance | undefined {
+  if (!prov || !prov.sharedByStudent) return undefined;
+  const f = prov.sharedFields;
+  return {
+    sharedByStudent: true,
+    sharedFields: f,
+    aiPolicyAtSubmission: prov.aiPolicyAtSubmission,
+    studioEnforcedNoAi: prov.studioEnforcedNoAi,
+    ...(f.activeTime
+      ? {
+          activeSeconds: prov.activeSeconds,
+          sessionCount: prov.sessionCount,
+          editEventsCount: prov.editEventsCount,
+        }
+      : {}),
+    ...(f.typingRatio
+      ? {
+          typedChars: prov.typedChars,
+          deletedChars: prov.deletedChars,
+          pastedChars: prov.pastedChars,
+          pasteEventsCount: prov.pasteEventsCount,
+          largePasteCount: prov.largePasteCount,
+        }
+      : {}),
+    ...(f.aiCompliance
+      ? {
+          aiGenerativeCalls: prov.aiGenerativeCalls ?? 0,
+          aiAccessibilityCalls: prov.aiAccessibilityCalls ?? 0,
+          aiEvents: (prov.aiEvents || []).slice(0, 30),
+        }
+      : {}),
+    ...(f.revisionTimeline ? { snapshots: (prov.snapshots || []).slice(0, 24) } : {}),
+    ...(prov.integrityHash ? { integrityHash: prov.integrityHash } : {}),
+    capturedAt: prov.capturedAt || new Date().toISOString(),
+  };
+}
 
 export async function POST(
   req: Request,
@@ -43,6 +89,7 @@ export async function POST(
 
     const parsed = SubmitAssignmentSchema.parse(await req.json());
     const id = `sub_${parsed.assignmentId}_${user.uid.slice(0, 8)}_${Date.now().toString(36)}`;
+    const filteredProvenance = filterGranularProvenance(parsed.provenance);
 
     await courseRef
       .collection('submissions')
@@ -52,9 +99,11 @@ export async function POST(
         studentUid: user.uid,
         studentName: user.name || user.email?.split('@')[0] || 'Student',
         format: parsed.format,
+        ...(parsed.codeLanguage ? { codeLanguage: parsed.codeLanguage } : {}),
         content: parsed.content.trim(),
         ...(parsed.workspaceId ? { workspaceId: parsed.workspaceId } : {}),
         ...(parsed.fileName ? { fileName: parsed.fileName } : {}),
+        ...(filteredProvenance ? { provenance: filteredProvenance } : {}),
         status: 'submitted',
         submittedAt: FieldValue.serverTimestamp(),
       });

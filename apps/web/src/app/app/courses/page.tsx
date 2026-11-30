@@ -12,8 +12,10 @@ import {
   IdCard,
   Copy,
   Check,
+  Video,
+  Link2,
 } from 'lucide-react';
-import type { Course, UserRole } from '@pears/shared';
+import type { Course, LmsPlatform, MeetingPlatform, UserRole } from '@pears/shared';
 import { Navbar } from '@/components/Navbar';
 import { AuthModal } from '@/components/AuthModal';
 import { useAuth } from '@/lib/firebase/auth-context';
@@ -39,6 +41,12 @@ export default function CoursesHubPage() {
   const [title, setTitle] = useState('');
   const [institution, setInstitution] = useState('');
   const [teachingLanguage, setTeachingLanguage] = useState<'en' | 'ja'>(isJa ? 'ja' : 'en');
+  const [meetingPlatform, setMeetingPlatform] = useState<MeetingPlatform>('zoom');
+  const [meetingUrl, setMeetingUrl] = useState('');
+  const [lmsPlatform, setLmsPlatform] = useState<LmsPlatform>('canvas');
+  const [lmsUrl, setLmsUrl] = useState('');
+  const [scheduleNote, setScheduleNote] = useState('');
+  const [showLinksForm, setShowLinksForm] = useState(false);
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState('');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
@@ -83,6 +91,11 @@ export default function CoursesHubPage() {
           title: title.trim(),
           institution: institution.trim(),
           teachingLanguage,
+          meetingPlatform: meetingUrl.trim() ? meetingPlatform : undefined,
+          meetingUrl: meetingUrl.trim() || undefined,
+          lmsPlatform: lmsUrl.trim() ? lmsPlatform : undefined,
+          lmsUrl: lmsUrl.trim() || undefined,
+          scheduleNote: scheduleNote.trim() || undefined,
         }),
       });
       const data = (await res.json()) as { error?: string };
@@ -90,6 +103,10 @@ export default function CoursesHubPage() {
       setCode('');
       setTitle('');
       setInstitution('');
+      setMeetingUrl('');
+      setLmsUrl('');
+      setScheduleNote('');
+      setShowLinksForm(false);
       await loadCourses();
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : 'Unable to create course.');
@@ -264,6 +281,14 @@ export default function CoursesHubPage() {
                     className="flex-1 rounded-xl border pears-border pears-bg px-3 py-2 text-xs pears-text focus:border-gray-900 focus:outline-none"
                   />
                   <button
+                    type="button"
+                    onClick={() => setShowLinksForm((v) => !v)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border pears-border pears-surface px-3.5 py-2 text-xs font-medium pears-text hover:border-gray-900"
+                  >
+                    <Link2 className="h-3.5 w-3.5" />
+                    {isJa ? 'Zoom / LMSリンクを追加' : 'Add Live Class & LMS Links'}
+                  </button>
+                  <button
                     type="submit"
                     disabled={createBusy}
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-gray-900 px-5 py-2 text-xs font-medium text-white hover:bg-gray-800 disabled:opacity-45"
@@ -278,6 +303,59 @@ export default function CoursesHubPage() {
                         : 'Create Course'}
                   </button>
                 </div>
+
+                {showLinksForm && (
+                  <div className="grid grid-cols-1 gap-3 rounded-xl border pears-border pears-surface p-3.5 sm:grid-cols-3">
+                    <select
+                      value={meetingPlatform}
+                      onChange={(e) => setMeetingPlatform(e.target.value as MeetingPlatform)}
+                      aria-label="Video platform"
+                      className="rounded-lg border pears-border pears-bg px-2.5 py-1.5 text-xs pears-text"
+                    >
+                      <option value="zoom">Zoom</option>
+                      <option value="teams">Microsoft Teams</option>
+                      <option value="meet">Google Meet</option>
+                      <option value="other">Other Video Link</option>
+                    </select>
+                    <input
+                      type="url"
+                      value={meetingUrl}
+                      onChange={(e) => setMeetingUrl(e.target.value)}
+                      placeholder="https://zoom.us/j/... or Teams/Meet URL"
+                      className="rounded-lg border pears-border pears-bg px-3 py-1.5 text-xs pears-text sm:col-span-2"
+                    />
+                    <select
+                      value={lmsPlatform}
+                      onChange={(e) => setLmsPlatform(e.target.value as LmsPlatform)}
+                      aria-label="LMS platform"
+                      className="rounded-lg border pears-border pears-bg px-2.5 py-1.5 text-xs pears-text"
+                    >
+                      <option value="canvas">Canvas LMS</option>
+                      <option value="moodle">Moodle</option>
+                      <option value="google_classroom">Google Classroom</option>
+                      <option value="blackboard">Blackboard / DLE</option>
+                      <option value="other">Other LMS</option>
+                    </select>
+                    <input
+                      type="url"
+                      value={lmsUrl}
+                      onChange={(e) => setLmsUrl(e.target.value)}
+                      placeholder={isJa ? 'LMSコースURL（任意）' : 'LMS module URL (Canvas / Moodle, optional)'}
+                      className="rounded-lg border pears-border pears-bg px-3 py-1.5 text-xs pears-text sm:col-span-2"
+                    />
+                    <input
+                      type="text"
+                      value={scheduleNote}
+                      onChange={(e) => setScheduleNote(e.target.value)}
+                      placeholder={
+                        isJa
+                          ? '開講時間・教室メモ（例：毎週火・木 10:30 / B204・オンライン）'
+                          : 'Class schedule note (e.g. Tue & Thu 10:00 · Room B204 / Zoom)'
+                      }
+                      className="rounded-lg border pears-border pears-bg px-3 py-1.5 text-xs pears-text sm:col-span-3"
+                    />
+                  </div>
+                )}
                 {createError && <p className="text-xs text-rose-600">{createError}</p>}
               </form>
             ) : (
@@ -426,6 +504,16 @@ export default function CoursesHubPage() {
                           {course.sharedPassportCount}{' '}
                           {isJa ? 'パスポート共有' : 'passports shared'}
                         </span>
+                        {course.meetingUrl && (
+                          <span className="inline-flex items-center gap-1 font-medium pears-text">
+                            <Video className="h-3.5 w-3.5" />
+                            {course.meetingPlatform === 'teams'
+                              ? 'Teams'
+                              : course.meetingPlatform === 'meet'
+                                ? 'Meet'
+                                : 'Zoom'}
+                          </span>
+                        )}
                       </div>
                     </div>
 

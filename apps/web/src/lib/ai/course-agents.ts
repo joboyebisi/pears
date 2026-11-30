@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import {
   CohortAdaptedBriefSchema,
+  type AssignmentAiPolicy,
   type CohortAdaptedBrief,
   type CohortPassportInsights,
   type InferenceSource,
@@ -17,23 +18,29 @@ import { generateHybridContent } from '@/lib/ai/hybrid-engine';
 // Hybrid Inference (On-Device Gemini Nano -> Firebase AI Logic -> Vertex AI).
 //
 // Agents:
-// 1. QuestionPolisherAgent       (student | lecturer) — removes anxiety/rambling & translates
-// 2. CohortMaterialAdapterAgent  (lecturer only)      — adapts slides/notes to class passports
-// 3. LecturerReplyClarityAgent   (lecturer only)      — crafts calm, plain + translated replies
-// 4. AssignmentScaffolderAgent   (lecturer | student) — creates 5-min starter & micro-steps
+// 1. QuestionPolisherAgent        (student | lecturer) — removes anxiety/rambling & translates
+// 2. CohortMaterialAdapterAgent   (lecturer only)      — adapts slides/notes to class passports
+// 3. LecturerReplyClarityAgent    (lecturer only)      — crafts calm, plain + translated replies
+// 4. AssignmentScaffolderAgent    (lecturer | student) — creates 5-min starter & micro-steps
+// 5. SyllabusImporterAgent        (lecturer only)      — imports Canvas/Moodle/PDF outline -> topics
+// 6. AssignmentPolicyHelperAgent  (student | lecturer) — strictly enforces Lecturer AI Policy
 // ============================================================================
 
 export type CourseAgentId =
   | 'question_polisher'
   | 'cohort_material_adapter'
   | 'lecturer_reply_clarity'
-  | 'assignment_scaffolder';
+  | 'assignment_scaffolder'
+  | 'syllabus_importer'
+  | 'assignment_policy_helper';
 
 const AGENT_ROLE_MATRIX: Record<CourseAgentId, UserRole[]> = {
   question_polisher: ['student', 'lecturer'],
   cohort_material_adapter: ['lecturer'],
   lecturer_reply_clarity: ['lecturer'],
   assignment_scaffolder: ['lecturer', 'student'],
+  syllabus_importer: ['lecturer'],
+  assignment_policy_helper: ['student', 'lecturer'],
 };
 
 export function assertAgentRoleAllowed(agent: CourseAgentId, role: UserRole): void {
@@ -66,9 +73,6 @@ export type PolishedQuestionResult = z.infer<typeof PolishedQuestionSchema> & {
 
 /**
  * Agent 1: QuestionPolisherAgent
- * Helps neurodivergent & international/ESL students formulate clear, confident questions
- * in the course's teaching language (removing self-doubt/filler while preserving exact intent),
- * and returns a back-translation in the student's native language so they can verify trust.
  */
 export async function runQuestionPolisherAgent(params: {
   role: UserRole;
@@ -81,7 +85,10 @@ export async function runQuestionPolisherAgent(params: {
 }): Promise<PolishedQuestionResult> {
   assertAgentRoleAllowed('question_polisher', params.role);
 
-  const targetLangName = params.teachingLanguage === 'ja' ? 'polite natural Japanese (日本語)' : 'clear, concise academic English';
+  const targetLangName =
+    params.teachingLanguage === 'ja'
+      ? 'polite natural Japanese (日本語)'
+      : 'clear, concise academic English';
   const backLangName = params.studentUiLanguage === 'ja' ? 'Japanese (日本語)' : 'English';
 
   const systemInstruction = `You are Pears QuestionPolisherAgent, helping neurodivergent and international STEM students ask clear, low-anxiety questions or give constructive lecture feedback.
@@ -127,9 +134,6 @@ Return ONLY JSON:
 
 /**
  * Agent 2: CohortMaterialAdapterAgent (Lecturer RBAC Only)
- * Reads the course's anonymized Cohort Learning Passport Insights and adapts raw lecture
- * slides/PDF/notes into a calm UDL companion bundle (3-min pre-lecture preview, plain-language
- * summary, key terms glossary, and step-by-step guide).
  */
 export async function runCohortMaterialAdapterAgent(params: {
   role: UserRole;
@@ -206,8 +210,6 @@ const CalmReplySchema = z.object({
 
 /**
  * Agent 3: LecturerReplyClarityAgent (Lecturer RBAC Only)
- * Helps lecturers send calm, concise, non-overwhelming replies — and automatically translates
- * the reply back into an international student's original language when different!
  */
 export async function runLecturerReplyAgent(params: {
   role: UserRole;
@@ -258,8 +260,6 @@ const ScaffoldSchema = z.object({
 
 /**
  * Agent 4: AssignmentScaffolderAgent
- * Turns a dense assignment brief into a zero-friction First 5-Minute Starter Step +
- * 4–5 calm milestone steps so neurodivergent students can initiate work immediately.
  */
 export async function runAssignmentScaffolderAgent(params: {
   role: UserRole;
@@ -297,4 +297,140 @@ export async function runAssignmentScaffolderAgent(params: {
       inferenceSource: 'on_device',
     };
   }
+}
+
+const ImportedSyllabusSchema = z.object({
+  scheduleNote: z.string().max(200).optional(),
+  topics: z
+    .array(
+      z.object({
+        weekLabel: z.string().max(40).default('Week 1'),
+        title: z.string().min(2).max(180),
+        instructions: z.string().max(800).default(''),
+        slidesUrl: z.string().max(1000).optional(),
+        readingUrl: z.string().max(1000).optional(),
+        summaryNotes: z.string().max(4000).default(''),
+      })
+    )
+    .max(16)
+    .default([]),
+});
+
+export type ImportedSyllabusDraft = z.infer<typeof ImportedSyllabusSchema>;
+
+/**
+ * Agent 5: SyllabusImporterAgent (Lecturer RBAC Only)
+ * Converts pasted Canvas/Moodle/PDF syllabi into structured weekly topics & instructions.
+ */
+export async function runSyllabusImporterAgent(params: {
+  role: UserRole;
+  courseTitle: string;
+  rawSyllabus: string;
+  teachingLanguage: 'en' | 'ja';
+}): Promise<{ draft: ImportedSyllabusDraft; inferenceSource: InferenceSource }> {
+  assertAgentRoleAllowed('syllabus_importer', params.role);
+
+  const langRule =
+    params.teachingLanguage === 'ja'
+      ? 'Output topic titles and student instructions in calm, plain Japanese.'
+      : 'Output topic titles and student instructions in concise, plain English.';
+
+  try {
+    const res = await generateHybridContent({
+      systemInstruction: `You are Pears SyllabusImporterAgent helping a university lecturer import a course outline or LMS syllabus into structured weekly topics. ${langRule} Preserve any real http/https URLs for slides or readings if present in the source; never invent fake URLs. Return ONLY valid raw JSON.`,
+      prompt: `Course: "${params.courseTitle}"
+Raw Syllabus / Module Outline:
+${params.rawSyllabus.slice(0, 20000)}
+
+Return ONLY JSON:
+{"scheduleNote":"optional class meeting time/room if mentioned","topics":[{"weekLabel":"Week 1","title":"Topic title","instructions":"1-2 calm sentences telling students what to review before/after class","slidesUrl":"optional https URL from text","readingUrl":"optional https URL from text","summaryNotes":"brief key concepts from the outline"}]}`,
+      preferOnDevice: false,
+      responseMimeType: 'application/json',
+      maxOutputTokens: 2000,
+    });
+    const parsed = ImportedSyllabusSchema.parse(JSON.parse(stripJson(res.text)));
+    return { draft: parsed, inferenceSource: res.inferenceSource };
+  } catch {
+    const lines = params.rawSyllabus
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 4)
+      .slice(0, 8);
+    return {
+      draft: {
+        topics: lines.map((line, idx) => ({
+          weekLabel: `Week ${idx + 1}`,
+          title: line.slice(0, 120),
+          instructions:
+            params.teachingLanguage === 'ja'
+              ? '講義前に概要を確認し、疑問点は匿名質問ボックスに送ってください。'
+              : 'Skim the topic notes before class and post questions anonymously in Q&A.',
+          summaryNotes: line,
+        })),
+      },
+      inferenceSource: 'on_device',
+    };
+  }
+}
+
+/**
+ * Agent 6: AssignmentPolicyHelperAgent
+ * Strictly enforces the Lecturer's AI Assessment Scale policy inside the Assignment Studio:
+ * - 'no_ai'                 -> throws policy error (hard-blocked!)
+ * - 'accessibility_only'    -> ONLY simplifies/translates prompt wording or creates a checklist; NEVER writes answers
+ * - 'ai_assisted_disclosed' -> provides Socratic hints/feedback, logged transparently in Provenance
+ */
+export async function runAssignmentPolicyHelperAgent(params: {
+  role: UserRole;
+  aiPolicy: AssignmentAiPolicy;
+  mode: 'simplify_prompt' | 'translate_prompt' | 'socratic_hint';
+  assignmentTitle: string;
+  instructions: string;
+  studentDraft?: string;
+  targetLanguage: 'en' | 'ja';
+}): Promise<{ text: string; category: 'accessibility' | 'generative'; inferenceSource: InferenceSource }> {
+  assertAgentRoleAllowed('assignment_policy_helper', params.role);
+
+  if (params.aiPolicy === 'no_ai') {
+    throw new Error('AI policy block: This assignment is locked to Independent Work (No AI).');
+  }
+
+  if (params.aiPolicy === 'accessibility_only' && params.mode === 'socratic_hint') {
+    throw new Error(
+      'AI policy block: Only non-generative prompt accessibility aids are permitted on this assignment.'
+    );
+  }
+
+  const category: 'accessibility' | 'generative' =
+    params.mode === 'socratic_hint' ? 'generative' : 'accessibility';
+
+  const langRule =
+    params.targetLanguage === 'ja'
+      ? 'Respond in calm, plain Japanese (やさしい日本語), under 90 Japanese characters per bullet.'
+      : 'Respond in concise, plain English (<= 80 words total).';
+
+  const modePrompt =
+    params.mode === 'simplify_prompt'
+      ? `Rewrite ONLY the lecturer's assignment prompt below into 3–4 short, concrete bullet points so a student with ADHD/dyslexia understands what is asked. NEVER write any part of the student's answer or solution.`
+      : params.mode === 'translate_prompt'
+        ? `Faithfully translate ONLY the lecturer's assignment prompt into ${params.targetLanguage === 'ja' ? 'natural Japanese' : 'plain English'}. NEVER solve or answer the prompt.`
+        : `Give 2 short Socratic hints or structural checks on the student's draft below without writing the final answer for them.`;
+
+  const res = await generateHybridContent({
+    systemInstruction: `You are Pears AssignmentPolicyHelperAgent. ${langRule} Strictly obey academic integrity boundaries.`,
+    prompt: `${modePrompt}
+
+Assignment: "${params.assignmentTitle}"
+Lecturer Prompt:
+${params.instructions.slice(0, 6000)}
+${params.mode === 'socratic_hint' && params.studentDraft ? `\nStudent's current draft:\n${params.studentDraft.slice(0, 3000)}` : ''}`,
+    preferOnDevice: params.mode === 'simplify_prompt',
+    maxOutputTokens: 450,
+  });
+
+  return {
+    text: res.text.trim(),
+    category,
+    inferenceSource: res.inferenceSource,
+  };
 }

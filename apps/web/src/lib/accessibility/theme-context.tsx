@@ -4,8 +4,10 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import {
   DEFAULT_ACCESSIBILITY_PREFS,
   AccessibilityPreferencesSchema,
+  FONT_SCALES,
   type AccessibilityPreferences,
   type AppLocale,
+  type FontScale,
 } from '@pears/shared';
 import { PEARS_COPY, type PearsCopy } from '@/lib/i18n/translations';
 
@@ -18,6 +20,7 @@ interface AccessibilityContextValue {
   copy: PearsCopy;
   setLocale: (nextLocale: AppLocale) => void;
   updatePrefs: (patch: Partial<AccessibilityPreferences>) => void;
+  stepFontScale: (delta: -1 | 1) => void;
   resetPrefs: () => void;
 }
 
@@ -28,6 +31,7 @@ const AccessibilityContext = createContext<AccessibilityContextValue>({
   copy: PEARS_COPY.en,
   setLocale: () => {},
   updatePrefs: () => {},
+  stepFontScale: () => {},
   resetPrefs: () => {},
 });
 
@@ -82,6 +86,7 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     root.dataset.pearsLocale = prefs.locale;
     root.dataset.pearsTheme = prefs.theme;
     root.dataset.pearsFont = prefs.fontFamily;
+    root.dataset.pearsFontScale = prefs.fontScale;
     root.dataset.pearsSpacing = prefs.letterSpacing;
     root.dataset.pearsReducedMotion = String(prefs.reducedMotion);
     root.dataset.pearsChunked = String(prefs.chunkedParagraphs);
@@ -132,6 +137,22 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     []
   );
 
+  const stepFontScale = useCallback((delta: -1 | 1) => {
+    setPrefs((prev) => {
+      const idx = FONT_SCALES.indexOf(prev.fontScale);
+      const safeIdx = idx === -1 ? 1 : idx;
+      const nextIdx = Math.max(0, Math.min(FONT_SCALES.length - 1, safeIdx + delta));
+      const nextFontScale: FontScale = FONT_SCALES[nextIdx];
+      const next = { ...prev, fontScale: nextFontScale };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
   const resetPrefs = useCallback(() => {
     setPrefs(DEFAULT_ACCESSIBILITY_PREFS);
     try {
@@ -153,6 +174,7 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
         copy: PEARS_COPY[prefs.locale],
         setLocale,
         updatePrefs,
+        stepFontScale,
         resetPrefs,
       }}
     >

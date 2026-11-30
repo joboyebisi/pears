@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { BookMarked, GraduationCap, IdCard, LogOut, User as UserIcon } from 'lucide-react';
 import { PearsLogo } from '@/components/PearsLogo';
 import { SensoryBar } from '@/components/SensoryBar';
+import { FontScaleQuickControl } from '@/components/FontScaleQuickControl';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { AuthModal } from '@/components/AuthModal';
 import { useAuth } from '@/lib/firebase/auth-context';
@@ -73,6 +74,10 @@ export function Navbar() {
                 <span className="hidden sm:inline">{copy.nav.passport}</span>
               </button>
             )}
+
+            <div className="hidden sm:block">
+              <FontScaleQuickControl compact />
+            </div>
 
             <LanguageToggle />
 

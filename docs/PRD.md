@@ -638,5 +638,40 @@ Controlled by `assertAgentRoleAllowed(agentId, role)` and backed by `generateHyb
   - **Lecturers:** Create course → share 6-char Join Code → view **Cohort Passport Insights** → upload topic slides/PDFs + click **Adapt for This Cohort (AI)** → reply to pre/post-lecture & anonymous feedback questions → publish scaffolded assignments & review student submissions.
   - **Students:** Join course via code (opt-in zero-diagnosis Passport sharing) → click **Open & Adapt in My Workspace** on any lecturer topic to transform slides into Bullets, Tables, Diagrams, Step-by-Step, Quick Check, or Audio → ask **Before/After Lecture Questions or Give Feedback** via typing, **Voice Input**, or guided chips (Named or **Anonymous**, any language + AI Polish/Translate) → **Submit Assignments** (text, PDF upload, or checklist) with calm lecturer feedback.
 
+---
+
+## 17. v2.2 System-Wide Accessible Typography, Classroom & LMS Continuity, Multi-Mode Assignment Studio, & Granular Opt-In Authorship Provenance
+
+### 17.1 Research-Backed System-Wide Font Size Scaling (WCAG 2.2)
+- **Root `rem` Scaling Architecture:** Following WCAG 2.2 Resize Text (1.4.4), Text Spacing (1.4.12), Target Size Minimum (2.5.8), and Focus Appearance (2.4.13), Pears scales the root `<html>` font-size via `data-pears-font-scale` (`sm` 94%, `md` 100%, `lg` 112.5%, `xl` 125%, `xxl` 137.5%) — proportionally scaling every `rem`-based component across Web without layout breakage, paired with Jetpack Compose `LocalDensity` `fontScale` scaling (`100%` → `113%` → `125%` → `138%`) on Android.
+- **Persistent 1-Tap `A− / % / A+` Controls:** Accessible native `<button>` control group (`FontScaleQuickControl`) is surfaced directly in the Navbar, Workspace header, Assignment Studio header, and `SensoryBar`, persisting automatically via `localStorage` and synced preferences.
+- **Enlarged Neurodivergent Prompt Chips:** Workspace format template chips (`TEMPLATE_CHIPS`), refinement chips, and Q&A guided prompt chips use generous `text-sm` typography with `>= 38–42px` hit targets so dyslexic, low-vision, and ADHD learners can scan and tap comfortably at default `100%` and beyond.
+
+### 17.2 Lecturer Course Setup, Video-Conferencing & LMS Integrations
+- **Immediate Classroom Continuity:** Lecturers attach **Zoom, Microsoft Teams, or Google Meet** links, **Canvas / Moodle / Google Classroom / Blackboard** module URLs, syllabus links, and per-topic **Slides URLs, Session Video URLs, Reading Links, and Student Instructions** — surfacing 1-click **Join Live Class**, **Open Slides**, and **Open & Adapt in My Workspace** actions directly for students.
+- **1-Click Syllabus / Module Outline Bulk Importer (`SyllabusImporterAgent`):** Lecturers upload a Syllabus PDF or paste a Canvas/Moodle weekly schedule to automatically extract structured weekly topics, clear student instructions, and real slide/reading URLs in one click, plus 1-click **Export Course JSON**.
+- **Institutional LTI 1.3 Advantage Roadmap:** Designed for seamless campus deployment via 1EdTech LTI 1.3 Advantage — **Deep Linking** (embed Pears topics/studios inside Canvas & Moodle modules), **NRPS** (automatic roster & role sync), and **AGS** (grade & review passback).
+
+### 17.3 Multi-Mode Assignment Response Studio (Writing, Coding, Maths) & Lecturer AI Policy Enforcement
+Grounded in the **AI Assessment Scale (Perkins, Roe, Furze & MacVaugh, 2024–2025)** and ethical neurodiversity principles (**sensory accessibility is never academic misconduct**):
+
+| Policy Tier | Studio Enforcement | Always-On Neurodivergent Accommodations |
+|---|---|---|
+| **Level 1: Independent Work (`no_ai`)** | Generative AI tools are **hard-locked off** inside the Assignment Studio (`AssignmentPolicyHelperAgent` rejects calls; Workspace breakdown hidden). | `A− / A+` Font Scaling, Warm Paper / Calm Dark, Reading Ruler, BIZ UDPGothic / Lexend / OpenDyslexic, lecturer's 5-min checklist. |
+| **Level 2: Accessibility & Scaffolding Only (`accessibility_only`)** | Answer drafting remains locked; only non-generative **Simplify Prompt** & **Translate Prompt** aids are permitted and logged (`0 generative AI calls`). | All sensory accommodations + logged non-generative prompt accessibility aids. |
+| **Level 3: AI-Assisted with Disclosure (`ai_assisted_disclosed`)** | Prompt aids + **Socratic Draft Hints** enabled, with every invocation transparently logged in the Provenance Receipt. | All sensory accommodations + transparent AI disclosure log. |
+
+- **Dedicated Authoring Modes (`AssignmentResponseStudio`):**
+  - **Writing Mode:** Calm distraction-free prose editor with word/char counter and local multi-session autosave.
+  - **Coding Mode:** Monospace studio with language selector (Python, JS/TS, Java, C/C++, SQL, MATLAB/R), line-number gutter, and Tab-indent support.
+  - **Maths / STEM Mode:** Split LaTeX editor + live **KaTeX rendered preview** and 1-click symbol insert chips (`\frac`, `\sum`, `\int`, `\sqrt`, `\alpha`, `\beta`, `\lambda`, `\implies`, matrices).
+
+### 17.4 Granular Opt-In Authorship Provenance (Draftback / Process Feedback Model)
+Rather than relying on high-false-positive AI text detectors (which disproportionately misclassify neurodivergent and non-native English/Japanese students), Pears celebrates authentic human process with **student-controlled, privacy-first provenance**:
+- **Local Capture:** Tracks active authoring duration (pauses after 45s idle), multi-session count, typed vs. deleted vs. pasted characters (including large-paste `>= 120 chars` count), AI policy compliance calls (`0 generative AI` verification), and capped **Revision Timeline Checkpoints** (up to 24 snapshots) bound by a client-side **SHA-256 verification digest**.
+- **Granular Opt-In Sharing:** Before submitting, students explicitly inspect and toggle which signals to attach (`AI Policy Log`, `Active Time & Sessions`, `Typed vs. Paste Summary`, `Revision Timeline Replay`), and `/api/courses/[courseId]/submissions` strips any unshared fields server-side before saving.
+- **Lecturer Verification View (`ProvenanceReceiptCard`):** Displays the Verified Policy Badge, Typed-vs.-Pasted bar, AI event log, SHA-256 receipt hash, and an interactive **Revision Timeline Scrubber & Play/Pause Replay**.
+
+
 
 

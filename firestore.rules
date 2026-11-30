@@ -141,7 +141,7 @@ service cloud.firestore {
     function isValidAccessibilityPrefs(data) {
       return hasOnlyAllowedFields([
           'locale', 'aiOutputLanguage', 'furiganaAssist',
-          'theme', 'fontFamily', 'lineHeight', 'letterSpacing',
+          'theme', 'fontFamily', 'fontScale', 'lineHeight', 'letterSpacing',
           'readingRuler', 'chunkedParagraphs', 'reducedMotion',
           'verbosity', 'defaultFormat', 'ttsVoice', 'ttsSpeed',
           'cloudSyncEnabled', 'updatedAt'
@@ -155,6 +155,7 @@ service cloud.firestore {
         (!('locale' in data) || data.locale in ['en', 'ja']) &&
         (!('aiOutputLanguage' in data) || data.aiOutputLanguage in ['auto', 'en', 'ja']) &&
         (!('furiganaAssist' in data) || data.furiganaAssist is bool) &&
+        (!('fontScale' in data) || data.fontScale in ['sm', 'md', 'lg', 'xl', 'xxl']) &&
         data.theme in ['crisp_light', 'warm_paper', 'calm_dark'] &&
         data.fontFamily in ['inter', 'lexend', 'atkinson', 'opendyslexic', 'biz_udpgothic'] &&
         data.lineHeight is number && data.lineHeight >= 1.2 && data.lineHeight <= 2.5 &&
