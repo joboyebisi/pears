@@ -14,6 +14,8 @@ import {
   ShieldCheck,
   ArrowRight,
   AlertCircle,
+  SlidersHorizontal,
+  GraduationCap,
   Plus,
   X,
 } from 'lucide-react';
@@ -37,76 +39,15 @@ import {
   saveLearningPassport,
   type StoredWorkspaceSession,
 } from '@/lib/storage/local-vault';
+import { ADJUSTMENT_META, PASSPORT_FORMAT_OPTIONS as FORMAT_OPTIONS } from '@/lib/passport/labels';
 
-const ADJUSTMENT_LABELS: Record<
-  PassportAdjustmentId,
-  { en: string; ja: string; detailEn: string; detailJa: string }
-> = {
-  slides_ahead: {
-    en: 'Share slides 24h before lecture',
-    ja: '講義資料・スライドの事前共有',
-    detailEn: 'Previewing structure reduces working-memory overload in fast STEM lectures.',
-    detailJa: '事前に全体像を確認することで、講義中のワーキングメモリ負荷を軽減します。',
-  },
-  private_audio_recording: {
-    en: 'Private audio recording in class',
-    ja: '講義のプライベート音声録音',
-    detailEn: 'On-device recording prevents losing the lecture thread during focus shifts.',
-    detailJa: '端末内録音により、集中が途切れた箇所を後から静かに復習できます。',
-  },
-  structured_lab_steps: {
-    en: 'Numbered step-by-step lab sheets',
-    ja: '番号付きの段階的な実験・実習手順書',
-    detailEn: 'Short numbered steps prevent task-initiation paralysis in labs.',
-    detailJa: '短い番号付き手順により、実験・課題の着手ハードルを下げます。',
-  },
-  captions_and_transcripts: {
-    en: 'Captions & transcripts on videos',
-    ja: '講義動画の字幕・テキスト提供',
-    detailEn: 'Pairing audio with readable text improves retention and reduces fatigue.',
-    detailJa: '音声とテキストを併用することで理解と記憶定着が安定します。',
-  },
-  milestone_deadlines: {
-    en: 'Milestone check-ins for large coursework',
-    ja: '大型課題の中間マイルストーン設定',
-    detailEn: 'Breaking multi-week STEM projects into weekly steps supports pacing.',
-    detailJa: '複数週の課題を週次ステップに分けることで計画的に進めやすくなります。',
-  },
-  concise_written_instructions: {
-    en: 'Concise written task instructions',
-    ja: '簡潔な箇条書きでの課題指示',
-    detailEn: 'Clear bulleted requirements avoid ambiguity in open-ended assignments.',
-    detailJa: '曖昧さを減らし、求められる要件を正確に把握できます。',
-  },
-  quiet_low_glare_seating: {
-    en: 'Quiet / low-glare seating option',
-    ja: '静かで眩しさを抑えた座席配慮',
-    detailEn: 'Minimizes sensory fatigue during dense exams and lab sessions.',
-    detailJa: '試験や実習中の感覚過負荷を抑え、集中を維持しやすくします。',
-  },
-  alternative_oral_or_visual_check: {
-    en: 'Flexible format to demonstrate mastery',
-    ja: '図解・口頭など柔軟な理解確認',
-    detailEn: 'Allows showing conceptual mastery via diagrams, code, or structured walk-throughs.',
-    detailJa: '記述だけでなく図解・コード・構造化説明で理解度を示せます。',
-  },
-};
-
-const FORMAT_OPTIONS: Array<{ id: OutputFormat; en: string; ja: string }> = [
-  { id: 'steps', en: 'Step-by-Step Guides', ja: '手順解説' },
-  { id: 'table', en: 'Comparison Tables', ja: '比較表' },
-  { id: 'bullets', en: 'Concise Bullets', ja: '簡潔な箇条書き' },
-  { id: 'diagram', en: 'Visual Diagrams', ja: '図解・フローチャート' },
-  { id: 'tasks', en: 'Micro-Task Breakdowns', ja: 'マイクロタスク分解' },
-  { id: 'audio', en: 'Calm Spoken Audio', ja: '音声解説' },
-];
-
-export default function PassportAndInsightsPage() {
+export default function PassportPage() {
   const { prefs, locale } = useAccessibility();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const isJa = locale === 'ja';
 
-  const [tab, setTab] = useState<'passport' | 'stakeholder'>('passport');
+  const [tab, setTab] = useState<'passport' | 'insights'>('passport');
+  const [customising, setCustomising] = useState(false);
   const [passport, setPassport] = useState<LearningPassport>(DEFAULT_LEARNING_PASSPORT);
   const [courseDraft, setCourseDraft] = useState('');
   const [notes, setNotes] = useState<LocalNote[]>([]);
@@ -117,10 +58,11 @@ export default function PassportAndInsightsPage() {
   const [useDemoPreview, setUseDemoPreview] = useState(false);
 
   useEffect(() => {
+    if (!user) return;
     void loadLearningPassport().then(({ passport: loaded, syncedFromCloud }) => {
       setPassport({
         ...loaded,
-        studentLabel: loaded.studentLabel || user?.displayName || '',
+        studentLabel: loaded.studentLabel || user.displayName || '',
       });
       setSyncStatus(syncedFromCloud ? 'synced' : 'local');
     });
@@ -135,18 +77,20 @@ export default function PassportAndInsightsPage() {
 
   const toggleAdjustment = (id: PassportAdjustmentId) => {
     const exists = passport.adjustments.includes(id);
-    const next = exists
-      ? passport.adjustments.filter((a) => a !== id)
-      : [...passport.adjustments, id];
-    updatePassport({ adjustments: next });
+    updatePassport({
+      adjustments: exists
+        ? passport.adjustments.filter((a) => a !== id)
+        : [...passport.adjustments, id],
+    });
   };
 
   const toggleFormat = (id: OutputFormat) => {
     const exists = passport.preferredFormats.includes(id);
-    const next = exists
-      ? passport.preferredFormats.filter((f) => f !== id)
-      : [...passport.preferredFormats, id].slice(0, 6);
-    updatePassport({ preferredFormats: next });
+    updatePassport({
+      preferredFormats: exists
+        ? passport.preferredFormats.filter((f) => f !== id)
+        : [...passport.preferredFormats, id].slice(0, 6),
+    });
   };
 
   const addCourse = () => {
@@ -156,13 +100,13 @@ export default function PassportAndInsightsPage() {
     setCourseDraft('');
   };
 
-  const handleSaveSync = async () => {
+  const handleSaveAndClose = async () => {
     setSyncStatus('saving');
     const synced = await saveLearningPassport(passport);
     setSyncStatus(synced ? 'synced' : 'local');
+    setCustomising(false);
   };
 
-  // Compute real format usage & cognitive friction moments from synced notes + workspaces
   const insights = useMemo(() => {
     const formatCounts = new Map<string, number>();
     for (const ws of workspaces) {
@@ -170,7 +114,6 @@ export default function PassportAndInsightsPage() {
         formatCounts.set(art.type, (formatCounts.get(art.type) || 0) + 1);
       }
     }
-
     const frictionItems = notes.flatMap((n) =>
       (n.lostTrackMarkers || []).map((m) => ({
         noteId: n.id,
@@ -205,64 +148,44 @@ export default function PassportAndInsightsPage() {
               ? '行列式の展開から特性方程式への移行で負荷上昇 → 段階的手順と図解で解消。'
               : 'Pace spiked moving from determinant expansion to characteristic polynomial; resolved via Step-by-Step.',
           },
-          {
-            noteId: '',
-            title: isJa ? '有機化学 反応機構（SN1 / SN2）' : 'Organic Chemistry — SN1 vs SN2 Mechanisms',
-            courseTag: 'CHEM 104',
-            capturedOn: 'android' as const,
-            timestampSec: 1245,
-            summary: isJa
-              ? '立体反転の口頭説明が速く聞き逃し → 比較表＋出典リンクで定着。'
-              : 'Rapid verbal explanation of stereochemical inversion; resolved via side-by-side Table.',
-          },
         ],
       };
     }
 
-    const totalArtifacts = Array.from(formatCounts.values()).reduce((a, b) => a + b, 0) || 1;
-    const formatBars = Array.from(formatCounts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
-      .map(([key, count]) => ({
-        label: key.replace('_', ' '),
-        count,
-        pct: Math.round((count / totalArtifacts) * 100),
-      }));
-
+    const total = Array.from(formatCounts.values()).reduce((a, b) => a + b, 0) || 1;
     return {
       isDemo: false,
       totalSessions: notes.length + workspaces.length,
       mobileSyncedCount: notes.filter((n) => n.capturedOn === 'android').length,
-      formatBars,
+      formatBars: Array.from(formatCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([key, count]) => ({
+          label: key.replace('_', ' '),
+          count,
+          pct: Math.round((count / total) * 100),
+        })),
       frictionItems,
     };
   }, [notes, workspaces, useDemoPreview, isJa]);
 
   const buildPlainPassportText = () => {
     const header = isJa
-      ? `【Pears 学習サポートパスポート（診断名非開示・配慮希望カード）】\n氏名/イニシャル: ${passport.studentLabel || '学生'}\n所属: ${passport.institution || '大学STEM課程'}\n履修科目: ${passport.courses.join(', ') || 'STEM科目全般'}`
+      ? `【Pears 学習サポートパスポート（診断名非開示）】\n学生: ${passport.studentLabel || 'STEM履修学生'}\n所属: ${passport.institution || '大学STEM課程'}\n履修科目: ${passport.courses.join(', ') || 'STEM科目全般'}`
       : `PEARS LEARNING SUPPORT PASSPORT (Zero-Diagnosis Preferences Card)\nStudent: ${passport.studentLabel || 'STEM Student'}\nInstitution: ${passport.institution || 'University STEM Programme'}\nCourses: ${passport.courses.join(', ') || 'STEM Modules'}`;
 
     const adjLines = passport.adjustments
-      .map((id) => `• ${isJa ? ADJUSTMENT_LABELS[id].ja : ADJUSTMENT_LABELS[id].en}`)
+      .map((id) => `• ${isJa ? ADJUSTMENT_META[id].ja : ADJUSTMENT_META[id].en}`)
       .join('\n');
 
     const fmtLines = passport.preferredFormats
       .map((f) => {
-        const match = FORMAT_OPTIONS.find((o) => o.id === f);
-        return match ? (isJa ? match.ja : match.en) : f;
+        const opt = FORMAT_OPTIONS.find((o) => o.id === f);
+        return opt ? (isJa ? opt.ja : opt.en) : f;
       })
       .join(' · ');
 
-    const sensorySummary = isJa
-      ? `視覚・読みやすさ設定: テーマ(${prefs.theme}) / 書体(${prefs.fontFamily}) / 音声速度(${prefs.ttsSpeed}x)`
-      : `Sensory & Reading Profile: Theme (${prefs.theme}), Font (${prefs.fontFamily}), Audio (${prefs.ttsSpeed}x)`;
-
-    const noteLine = passport.customNote
-      ? `\n${isJa ? '補足メモ' : 'Personal Note'}: ${passport.customNote}`
-      : '';
-
-    return `${header}\n\n${isJa ? '講義・実習で特に助かる配慮:' : 'Classroom & Lab Practices That Help Me Learn Best:'}\n${adjLines}\n\n${isJa ? '理解しやすい表現形式:' : 'Most Effective Study Representations:'}\n${fmtLines}\n\n${sensorySummary}${noteLine}\n\nGenerated via Pears (Engineering Inclusion · Royal Academy of Engineering)`;
+    return `${header}\n\n${isJa ? '講義・実験で特に助かる配慮:' : 'What Helps Me Learn Best in Lectures & Labs:'}\n${adjLines}\n\n${isJa ? '最適な表現形式:' : 'Preferred Representations:'} ${fmtLines}${passport.customNote ? `\n\n${isJa ? '補足' : 'Note'}: ${passport.customNote}` : ''}\n\nGenerated via Pears · Engineering Inclusion (Royal Academy of Engineering)`;
   };
 
   const handleCopyEmailCard = async () => {
@@ -271,31 +194,29 @@ export default function PassportAndInsightsPage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleExportResearchCsv = () => {
+  const handleExportCsv = () => {
     const rows = [
-      ['course_tag', 'source_device', 'timestamp_sec', 'friction_summary_anonymized'],
-      ...insights.frictionItems.map((item) => [
-        item.courseTag,
-        item.capturedOn,
-        String(item.timestampSec),
-        `"${item.summary.replace(/"/g, '""')}"`,
+      ['course_tag', 'device', 'timestamp_sec', 'anonymized_friction_summary'],
+      ...insights.frictionItems.map((i) => [
+        i.courseTag,
+        i.capturedOn,
+        String(i.timestampSec),
+        `"${i.summary.replace(/"/g, '""')}"`,
       ]),
     ];
-    const csv = rows.map((r) => r.join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob([rows.map((r) => r.join(',')).join('\n')], {
+      type: 'text/csv;charset=utf-8',
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `pears-anonymized-stem-insights-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `pears-stem-insights-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  const formatMmSs = (sec: number) => {
-    const m = Math.floor(sec / 60).toString().padStart(2, '0');
-    const s = Math.floor(sec % 60).toString().padStart(2, '0');
-    return `${m}:${s}`;
-  };
+  const formatMmSs = (sec: number) =>
+    `${Math.floor(sec / 60).toString().padStart(2, '0')}:${Math.floor(sec % 60).toString().padStart(2, '0')}`;
 
   return (
     <div className="min-h-screen pears-bg pears-text">
@@ -303,153 +224,517 @@ export default function PassportAndInsightsPage() {
         <Navbar />
       </div>
 
-      <main className="mx-auto max-w-5xl px-4 pb-20 pt-24 sm:px-6 print:pt-4">
-        {/* Page Header */}
-        <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end print:hidden">
-          <div>
-            <p className="mb-1 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider pears-text-muted">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+      <main className="mx-auto max-w-4xl px-4 pb-20 pt-24 sm:px-6 print:max-w-none print:p-0">
+        {/* Strict Auth Gate: Passport requires sign-in */}
+        {!authLoading && !user ? (
+          <div className="mx-auto max-w-xl rounded-3xl border pears-border pears-card p-10 text-center shadow-sm">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-900 text-white">
+              <IdCard className="h-6 w-6" />
+            </div>
+            <h1 className="text-xl font-semibold tracking-tight pears-text">
               {isJa
-                ? '診断名非開示・端末間同期（Web ↔ Android）'
-                : 'Zero-Diagnosis · Synced Across Web & Android'}
-            </p>
-            <h1 className="text-3xl font-semibold tracking-tight pears-text">
-              {isJa ? '学習サポートパスポート＆インサイト' : 'Learning Passport & Insights'}
+                ? 'ログインして学習サポートパスポートを作成・共有'
+                : 'Sign in to access your Learning Passport'}
             </h1>
-            <p className="mt-1.5 max-w-2xl text-xs leading-relaxed pears-text-muted">
+            <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed pears-text-muted">
               {isJa
-                ? '毎学期同じ説明を繰り返す負担をなくします。Pearsでの学習スタイルから教員・支援室向けの1枚カードを自動生成し、匿名化されたつまずき傾向も確認できます。'
-                : 'Eliminate accommodation fatigue. Auto-generate a 1-page, diagnosis-free support card for STEM lecturers from how you actually learn in Pears — and view opt-in anonymized friction insights.'}
+                ? '診断名を開示せず、講義や実験で助けになる配慮を1枚カードにまとめて教員・コースと安全に共有できます。WebとAndroidで自動同期されます。'
+                : 'Your zero-diagnosis 1-page support card stays private to your account, syncs across Web & Android, and lets you share preferences with your courses or ask anonymous pre/post-lecture questions.'}
             </p>
-          </div>
-
-          <div className="inline-flex rounded-xl border pears-border pears-surface p-1">
             <button
               type="button"
-              onClick={() => setTab('passport')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                tab === 'passport' ? 'bg-gray-900 text-white' : 'pears-text-muted hover:opacity-100'
-              }`}
+              onClick={() => setAuthModalOpen(true)}
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gray-900 px-5 py-2.5 text-xs font-medium text-white shadow-xs hover:bg-gray-800"
             >
-              <IdCard className="h-3.5 w-3.5" />
-              {isJa ? 'マイパスポート' : 'My Passport'}
+              {isJa ? 'ログイン / アカウント作成' : 'Sign in or Create Account'}{' '}
+              <ArrowRight className="h-3.5 w-3.5" />
             </button>
-            <button
-              type="button"
-              onClick={() => setTab('stakeholder')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                tab === 'stakeholder'
-                  ? 'bg-gray-900 text-white'
-                  : 'pears-text-muted hover:opacity-100'
-              }`}
-            >
-              <BarChart3 className="h-3.5 w-3.5" />
-              {isJa ? '教員・研究インサイト' : 'Stakeholder Insights'}
-            </button>
+            <AuthModal
+              open={authModalOpen}
+              onClose={() => setAuthModalOpen(false)}
+              reason={
+                isJa
+                  ? '学習サポートパスポートとコース連携を使うにはログインが必要です。'
+                  : 'Sign in to create, customise, and share your Learning Passport with lecturers and courses.'
+              }
+            />
           </div>
-        </div>
+        ) : (
+          <>
+            {/* Clean Top Bar: Primary Tabs + Action Buttons */}
+            <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center print:hidden">
+              <div className="inline-flex rounded-xl border pears-border pears-surface p-1">
+                <button
+                  type="button"
+                  onClick={() => setTab('passport')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    tab === 'passport' ? 'bg-gray-900 text-white' : 'pears-text-muted hover:opacity-100'
+                  }`}
+                >
+                  <IdCard className="h-3.5 w-3.5" />
+                  {isJa ? '1ページパスポート' : '1-Page Passport'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('insights')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    tab === 'insights' ? 'bg-gray-900 text-white' : 'pears-text-muted hover:opacity-100'
+                  }`}
+                >
+                  <BarChart3 className="h-3.5 w-3.5" />
+                  {isJa ? '学習インサイト' : 'My Insights'}
+                </button>
+              </div>
 
-        {tab === 'passport' ? (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* LEFT EDITOR COLUMN (hidden on Print so only clean 1-page Passport prints!) */}
-            <section className="space-y-5 lg:col-span-6 print:hidden">
-              <div className="rounded-2xl border pears-border pears-card p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold pears-text">
-                    {isJa ? '1. 基本プロフィール（任意）' : '1. Student Context (Optional)'}
-                  </h2>
-                  <span className="inline-flex items-center gap-1 text-[11px] pears-text-muted">
-                    <Smartphone className="h-3 w-3 text-emerald-600" />
-                    {syncStatus === 'synced'
-                      ? isJa
-                        ? 'スマホと同期済み'
-                        : 'Synced with Android'
-                      : isJa
-                        ? 'ローカル保存'
-                        : 'Local draft'}
-                  </span>
+              {tab === 'passport' && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCustomising(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border pears-border pears-card px-3.5 py-2 text-xs font-medium pears-text hover:border-gray-900"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                    {isJa ? 'パスポートを編集' : 'Customise Passport'}
+                  </button>
+                  <Link
+                    href="/app/courses"
+                    className="inline-flex items-center gap-1.5 rounded-xl border pears-border pears-surface px-3.5 py-2 text-xs font-medium pears-text hover:border-gray-400"
+                  >
+                    <GraduationCap className="h-3.5 w-3.5" />
+                    {isJa ? 'コースと共有' : 'Share with Course'}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyEmailCard()}
+                    className="inline-flex items-center gap-1.5 rounded-xl border pears-border pears-card px-3 py-2 text-xs font-medium pears-text hover:border-gray-400"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        {isJa ? 'コピー済み' : 'Copied'}
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        {isJa ? 'コピー' : 'Copy'}
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gray-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-gray-800"
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    {isJa ? 'PDF印刷' : 'Print / PDF'}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {tab === 'passport' ? (
+              /* ============================================================ */
+              /* MAIN HERO: ELEVATED SHAREABLE 1-PAGE LEARNING PASSPORT CARD  */
+              /* ============================================================ */
+              <article className="overflow-hidden rounded-3xl border border-gray-200 bg-white text-gray-900 shadow-lg print:rounded-none print:border-gray-300 print:shadow-none">
+                {/* Editorial Top Accent Strip */}
+                <div className="h-1.5 w-full bg-gray-900" />
+
+                <div className="p-7 sm:p-10">
+                  {/* Passport Header */}
+                  <div className="flex flex-col justify-between gap-4 border-b border-gray-200 pb-6 sm:flex-row sm:items-start">
+                    <div className="flex items-start gap-3.5">
+                      <PearsLogo size={38} className="mt-0.5 text-gray-900" />
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h1 className="text-xl font-semibold tracking-tight text-gray-900 sm:text-2xl">
+                            {isJa ? '学習サポートパスポート' : 'Learning Support Passport'}
+                          </h1>
+                          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                            {isJa ? '診断名非開示 · UDL' : 'Zero-Diagnosis · UDL'}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-gray-500">
+                          {isJa
+                            ? '講義・実験・課題で最大の力を発揮するための実践的リクエストカード'
+                            : 'Student-owned 1-page guide to the classroom, lab, and reading practices that help me learn best.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 text-[11px] text-gray-500 print:hidden">
+                      <Smartphone className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>
+                        {syncStatus === 'synced'
+                          ? isJa
+                            ? 'Web・Android同期済み'
+                            : 'Synced · Web & Android'
+                          : isJa
+                            ? 'クラウド保護'
+                            : 'Private Account'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Student & Course Identity Strip */}
+                  <div className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-gray-100 bg-gray-50/80 p-4 sm:grid-cols-3">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                        {isJa ? '学生' : 'Student'}
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-gray-900">
+                        {passport.studentLabel || user?.displayName || (isJa ? 'STEM履修学生' : 'STEM Student')}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                        {isJa ? '所属機関' : 'Institution / Programme'}
+                      </p>
+                      <p className="mt-1 text-sm font-medium text-gray-800">
+                        {passport.institution || (isJa ? '大学STEM課程' : 'Higher Education STEM')}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                        {isJa ? '対象科目' : 'Active Modules'}
+                      </p>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {passport.courses.length > 0 ? (
+                          passport.courses.map((c) => (
+                            <span
+                              key={c}
+                              className="rounded-md border border-gray-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-gray-800"
+                            >
+                              {c}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-xs text-gray-500">
+                            {isJa ? '履修中の全STEM科目' : 'All enrolled STEM modules'}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Actionable Classroom & Lab Support Grid */}
+                  <div className="mt-7">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                        {isJa
+                          ? '講義・実験で特に効果が高い配慮事項'
+                          : 'Actionable Classroom & Lab Practices That Support My Learning'}
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setCustomising(true)}
+                        className="text-xs font-medium text-gray-600 underline decoration-gray-300 underline-offset-4 hover:text-gray-900 print:hidden"
+                      >
+                        {isJa ? '項目を編集 →' : 'Edit items →'}
+                      </button>
+                    </div>
+
+                    <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {passport.adjustments.map((id) => {
+                        const meta = ADJUSTMENT_META[id];
+                        return (
+                          <div
+                            key={id}
+                            className="rounded-2xl border border-gray-200 bg-white p-4"
+                          >
+                            <div className="flex items-start gap-2.5">
+                              <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-gray-900" />
+                              <div>
+                                <p className="text-xs font-semibold text-gray-900">
+                                  {isJa ? meta.ja : meta.en}
+                                </p>
+                                <p className="mt-1 text-[11.5px] leading-relaxed text-gray-600">
+                                  {isJa ? meta.detailJa : meta.detailEn}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Multi-Format & Sensory Profile Strip */}
+                  <div className="mt-7 grid grid-cols-1 gap-4 border-t border-gray-100 pt-6 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-gray-100 bg-gray-50/70 p-4">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                        {isJa ? '最も理解しやすい情報表現' : 'Most Effective Study Formats'}
+                      </p>
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {passport.preferredFormats.map((f) => {
+                          const opt = FORMAT_OPTIONS.find((o) => o.id === f);
+                          return (
+                            <span
+                              key={f}
+                              className="rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-900"
+                            >
+                              {opt ? (isJa ? opt.ja : opt.en) : f}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-gray-100 bg-gray-50/70 p-4">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                        {isJa ? '視覚・読みやすさ・言語設定（自動連携）' : 'Active Sensory & Language Profile'}
+                      </p>
+                      <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs text-gray-800">
+                        <span className="rounded-lg border border-gray-200 bg-white px-2.5 py-1">
+                          {prefs.theme.replace('_', ' ')}
+                        </span>
+                        <span className="rounded-lg border border-gray-200 bg-white px-2.5 py-1">
+                          {prefs.fontFamily}
+                        </span>
+                        <span className="rounded-lg border border-gray-200 bg-white px-2.5 py-1">
+                          {isJa ? `行間 ${prefs.lineHeight}` : `Line ${prefs.lineHeight}`}
+                        </span>
+                        <span className="rounded-lg border border-gray-200 bg-white px-2.5 py-1">
+                          {isJa ? `音声 ${prefs.ttsSpeed}x` : `Audio ${prefs.ttsSpeed}x`}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {passport.customNote && (
+                    <div className="mt-5 rounded-2xl border border-gray-200 bg-gray-50 p-4 text-xs leading-relaxed text-gray-700">
+                      <span className="font-semibold text-gray-900">
+                        {isJa ? '担当教員への補足メモ：' : 'Personal note for lecturers: '}
+                      </span>
+                      {passport.customNote}
+                    </div>
+                  )}
+
+                  {/* Footer Call-to-Action inside Passport */}
+                  <div className="mt-7 flex flex-col justify-between gap-2 border-t border-gray-100 pt-4 text-[11px] text-gray-500 sm:flex-row sm:items-center">
+                    <span className="inline-flex items-center gap-1.5">
+                      <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                      {isJa
+                        ? 'Pears · Engineering Inclusion（英国王立工学アカデミー助成）'
+                        : 'Pears · Engineering Inclusion (Funded by The Royal Academy of Engineering)'}
+                    </span>
+                    <span className="font-mono text-[10px]">© 2026 Pears</span>
+                  </div>
+                </div>
+              </article>
+            ) : (
+              /* ============================================================ */
+              /* PERSONAL & RESEARCH INSIGHTS TAB                             */
+              /* ============================================================ */
+              <section className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border pears-border pears-card p-5">
+                  <div>
+                    <h2 className="text-sm font-semibold pears-text">
+                      {isJa
+                        ? 'あなたの学習形式とつまずき傾向（匿名CSV出力対応）'
+                        : 'Format Effectiveness & Cognitive Friction Insights'}
+                    </h2>
+                    <p className="mt-1 text-xs pears-text-muted">
+                      {isJa
+                        ? 'コースの教員と共有される統計はすべて匿名化され、個人の診断名やノート本文は一切含まれません。'
+                        : 'Any cohort insights shared with lecturers are aggregated with zero PII and zero diagnostic labels.'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {!insights.isDemo && insights.frictionItems.length === 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setUseDemoPreview(true)}
+                        className="rounded-lg border pears-border pears-surface px-3 py-1.5 text-xs font-medium pears-text"
+                      >
+                        {isJa ? 'サンプル表示' : 'Preview Sample'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleExportCsv}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3.5 py-1.5 text-xs font-medium text-white"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      {isJa ? '研究用CSV' : 'Export CSV'}
+                    </button>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                  <div className="rounded-2xl border pears-border pears-card p-5">
+                    <h3 className="text-sm font-semibold pears-text">
+                      {isJa ? 'よく使っている理解形式' : 'Most Effective Formats'}
+                    </h3>
+                    {insights.formatBars.length === 0 ? (
+                      <p className="mt-4 text-xs pears-text-muted">
+                        {isJa
+                          ? 'ワークスペースで変換形式を使うとここに表示されます。'
+                          : 'Generate formats in Workspace to populate your personal profile.'}
+                      </p>
+                    ) : (
+                      <div className="mt-4 space-y-3">
+                        {insights.formatBars.map((bar) => (
+                          <div key={bar.label} className="space-y-1">
+                            <div className="flex justify-between text-xs">
+                              <span className="font-medium capitalize pears-text">{bar.label}</span>
+                              <span className="font-mono pears-text-muted">
+                                {bar.pct}% ({bar.count})
+                              </span>
+                            </div>
+                            <div className="h-2 w-full overflow-hidden rounded-full pears-surface">
+                              <div
+                                className="h-full rounded-full bg-gray-900"
+                                style={{ width: `${Math.max(8, bar.pct)}%` }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border pears-border pears-card p-5">
+                    <h3 className="text-sm font-semibold pears-text">
+                      {isJa ? '聞き逃し・高負荷タイムライン' : 'Cognitive Friction Moments'}
+                    </h3>
+                    {insights.frictionItems.length === 0 ? (
+                      <p className="mt-4 text-xs pears-text-muted">
+                        {isJa
+                          ? '録音中に「聞き逃した」を押すと、復習ポイントがここに集約されます。'
+                          : 'Tap "I Lost Track" during Web or Android live lectures to track review moments.'}
+                      </p>
+                    ) : (
+                      <div className="mt-4 space-y-3">
+                        {insights.frictionItems.slice(0, 5).map((item, idx) => (
+                          <div
+                            key={idx}
+                            className="rounded-xl border border-amber-200 bg-amber-50/50 p-3 text-xs"
+                          >
+                            <div className="flex items-center justify-between font-semibold text-amber-950">
+                              <span className="inline-flex items-center gap-1">
+                                <AlertCircle className="h-3.5 w-3.5 text-amber-700" />
+                                {item.courseTag} · {formatMmSs(item.timestampSec)}
+                              </span>
+                              <span className="text-[10px] font-normal text-gray-600">
+                                {item.capturedOn}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-amber-900">{item.summary}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+          </>
+        )}
+      </main>
+
+      {/* ================================================================== */}
+      /* SLIDE-OVER DRAWER: CUSTOMISE LEARNING PASSPORT (ON DEMAND ONLY!)    */
+      /* ================================================================== */
+      {customising && (
+        <div
+          className="fixed inset-0 z-[70] flex justify-end bg-black/35 backdrop-blur-xs print:hidden"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="flex h-full w-full max-w-lg flex-col border-l pears-border pears-bg shadow-2xl">
+            <div className="flex items-center justify-between border-b pears-border px-5 py-4">
+              <div>
+                <h2 className="text-sm font-semibold pears-text">
+                  {isJa ? '学習サポートパスポートを編集' : 'Customise Your Learning Passport'}
+                </h2>
+                <p className="text-[11px] pears-text-muted">
+                  {isJa ? '変更内容は1ページカードとAndroidに即反映されます' : 'Updates your 1-page card and syncs to Android & shared courses'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCustomising(false)}
+                className="rounded-lg p-1.5 pears-text-muted hover:opacity-80"
+                aria-label="Close customiser"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-5 overflow-y-auto p-5">
+              <div className="space-y-2.5">
+                <label className="text-xs font-semibold pears-text">
+                  {isJa ? '学生名・所属' : 'Identity & Institution'}
+                </label>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <input
                     type="text"
                     value={passport.studentLabel}
                     onChange={(e) => updatePassport({ studentLabel: e.target.value })}
                     placeholder={isJa ? '氏名またはイニシャル' : 'Name or initials'}
-                    className="rounded-xl border pears-border pears-bg px-3 py-2 text-xs pears-text focus:border-gray-900 focus:outline-none"
+                    className="rounded-xl border pears-border pears-card px-3 py-2 text-xs pears-text focus:border-gray-900 focus:outline-none"
                   />
                   <input
                     type="text"
                     value={passport.institution}
                     onChange={(e) => updatePassport({ institution: e.target.value })}
-                    placeholder={
-                      isJa ? '大学・学部（例：琉球大学 工学部）' : 'University / Dept (e.g. Plymouth STEM)'
-                    }
-                    className="rounded-xl border pears-border pears-bg px-3 py-2 text-xs pears-text focus:border-gray-900 focus:outline-none"
+                    placeholder={isJa ? '大学・学部' : 'University / Dept'}
+                    className="rounded-xl border pears-border pears-card px-3 py-2 text-xs pears-text focus:border-gray-900 focus:outline-none"
                   />
                 </div>
-
-                {/* Course Tag Adder */}
-                <div>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={courseDraft}
-                      onChange={(e) => setCourseDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          addCourse();
-                        }
-                      }}
-                      placeholder={isJa ? '科目を追加（例：COMP 204）' : 'Add module tag (e.g. COMP 204)'}
-                      className="flex-1 rounded-xl border pears-border pears-bg px-3 py-1.5 text-xs pears-text focus:border-gray-900 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={addCourse}
-                      className="inline-flex items-center gap-1 rounded-xl border pears-border pears-surface px-3 py-1.5 text-xs font-medium pears-text hover:border-gray-400"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> {isJa ? '追加' : 'Add'}
-                    </button>
-                  </div>
-                  {passport.courses.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {passport.courses.map((c) => (
-                        <span
-                          key={c}
-                          className="inline-flex items-center gap-1 rounded-md border pears-border pears-surface px-2 py-0.5 text-[11px] font-medium pears-text"
-                        >
-                          {c}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updatePassport({
-                                courses: passport.courses.filter((x) => x !== c),
-                              })
-                            }
-                            aria-label={`Remove ${c}`}
-                          >
-                            <X className="h-3 w-3 opacity-60 hover:opacity-100" />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={courseDraft}
+                    onChange={(e) => setCourseDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addCourse();
+                      }
+                    }}
+                    placeholder={isJa ? '科目を追加（例：COMP 204）' : 'Add course (e.g. COMP 204)'}
+                    className="flex-1 rounded-xl border pears-border pears-card px-3 py-1.5 text-xs pears-text focus:border-gray-900 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={addCourse}
+                    className="inline-flex items-center gap-1 rounded-xl border pears-border pears-surface px-3 py-1.5 text-xs font-medium pears-text"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> {isJa ? '追加' : 'Add'}
+                  </button>
                 </div>
+                {passport.courses.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {passport.courses.map((c) => (
+                      <span
+                        key={c}
+                        className="inline-flex items-center gap-1 rounded-md border pears-border pears-surface px-2 py-0.5 text-[11px] font-medium pears-text"
+                      >
+                        {c}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updatePassport({ courses: passport.courses.filter((x) => x !== c) })
+                          }
+                        >
+                          <X className="h-3 w-3 opacity-60" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
-              {/* Actionable Classroom & Lab Preferences */}
-              <div className="rounded-2xl border pears-border pears-card p-5 space-y-3">
-                <h2 className="text-sm font-semibold pears-text">
-                  {isJa
-                    ? '2. 講義・実験で特に助かる配慮（診断名なし）'
-                    : '2. Classroom & Lab Practices That Help Me'}
-                </h2>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="space-y-2.5">
+                <label className="text-xs font-semibold pears-text">
+                  {isJa ? '講義・実験で助かる配慮（診断名なし）' : 'Classroom & Lab Practices'}
+                </label>
+                <div className="grid grid-cols-1 gap-2">
                   {PASSPORT_ADJUSTMENT_IDS.map((id) => {
                     const active = passport.adjustments.includes(id);
-                    const meta = ADJUSTMENT_LABELS[id];
+                    const meta = ADJUSTMENT_META[id];
                     return (
                       <button
                         key={id}
@@ -458,15 +743,11 @@ export default function PassportAndInsightsPage() {
                         className={`rounded-xl border p-3 text-left transition-colors ${
                           active
                             ? 'border-gray-900 bg-gray-900 text-white'
-                            : 'pears-border pears-surface pears-text-body hover:border-gray-400'
+                            : 'pears-border pears-card pears-text-body hover:border-gray-400'
                         }`}
                       >
                         <p className="text-xs font-semibold">{isJa ? meta.ja : meta.en}</p>
-                        <p
-                          className={`mt-1 text-[10.5px] leading-snug ${
-                            active ? 'text-gray-300' : 'pears-text-muted'
-                          }`}
-                        >
+                        <p className={`mt-0.5 text-[11px] ${active ? 'text-gray-300' : 'pears-text-muted'}`}>
                           {isJa ? meta.detailJa : meta.detailEn}
                         </p>
                       </button>
@@ -475,11 +756,10 @@ export default function PassportAndInsightsPage() {
                 </div>
               </div>
 
-              {/* Preferred Study Formats + Custom Note */}
-              <div className="rounded-2xl border pears-border pears-card p-5 space-y-3">
-                <h2 className="text-sm font-semibold pears-text">
-                  {isJa ? '3. 理解しやすい学習形式 & 一言メモ' : '3. Preferred Formats & Short Note'}
-                </h2>
+              <div className="space-y-2.5">
+                <label className="text-xs font-semibold pears-text">
+                  {isJa ? '理解しやすい表現形式' : 'Preferred Study Formats'}
+                </label>
                 <div className="flex flex-wrap gap-1.5">
                   {FORMAT_OPTIONS.map((opt) => {
                     const active = passport.preferredFormats.includes(opt.id);
@@ -491,7 +771,7 @@ export default function PassportAndInsightsPage() {
                         className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
                           active
                             ? 'border-gray-900 bg-gray-900 text-white'
-                            : 'pears-border pears-bg pears-text-body'
+                            : 'pears-border pears-card pears-text-body'
                         }`}
                       >
                         {isJa ? opt.ja : opt.en}
@@ -499,391 +779,52 @@ export default function PassportAndInsightsPage() {
                     );
                   })}
                 </div>
+              </div>
 
+              <div className="space-y-2">
+                <label className="text-xs font-semibold pears-text">
+                  {isJa ? '担当教員への一言メモ（任意）' : 'Optional Note for Lecturers'}
+                </label>
                 <textarea
-                  rows={2}
+                  rows={3}
                   value={passport.customNote}
                   onChange={(e) => updatePassport({ customNote: e.target.value })}
                   placeholder={
                     isJa
-                      ? '担当教員へ伝えたい補足（例：質問は講義後にチャットやメールで送りたいです）'
-                      : 'Optional note for lecturers (e.g. "I process verbal questions best when also written on the board.")'
+                      ? '例：口頭での質問が難しいため、講義前後のテキスト質問を活用したいです。'
+                      : 'e.g. "I process verbal questions best when also written concisely."'
                   }
-                  className="w-full resize-none rounded-xl border pears-border pears-bg p-3 text-xs pears-text focus:border-gray-900 focus:outline-none"
+                  className="w-full resize-none rounded-xl border pears-border pears-card p-3 text-xs pears-text focus:border-gray-900 focus:outline-none"
                 />
-
-                <label className="flex cursor-pointer items-center justify-between pt-1 text-xs">
-                  <span className="pears-text-body">
-                    {isJa
-                      ? '匿名の学習傾向を研究インサイトに含める（個人情報なし）'
-                      : 'Contribute zero-PII format & friction counts to Stakeholder Insights'}
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={passport.shareAnonymizedInsights}
-                    onChange={(e) =>
-                      updatePassport({ shareAnonymizedInsights: e.target.checked })
-                    }
-                    className="h-4 w-4 accent-gray-900"
-                  />
-                </label>
-
-                <div className="flex items-center justify-between border-t pears-border pt-3">
-                  {!user ? (
-                    <button
-                      type="button"
-                      onClick={() => setAuthModalOpen(true)}
-                      className="text-xs font-medium text-amber-800 hover:underline"
-                    >
-                      {isJa
-                        ? 'ログインするとAndroid端末と自動同期します →'
-                        : 'Sign in to sync this Passport with Android →'}
-                    </button>
-                  ) : (
-                    <span className="text-[11px] pears-text-muted">
-                      {isJa ? 'Cloud Firestoreへ安全に同期' : 'Owner-isolated Firestore sync'}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => void handleSaveSync()}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gray-900 px-4 py-2 text-xs font-medium text-white hover:bg-gray-800"
-                  >
-                    <CloudCheck className="h-3.5 w-3.5" />
-                    {syncStatus === 'saving'
-                      ? isJa
-                        ? '保存中…'
-                        : 'Saving…'
-                      : syncStatus === 'synced'
-                        ? isJa
-                          ? '同期済み'
-                          : 'Synced'
-                        : isJa
-                          ? '保存して同期'
-                          : 'Save & Sync'}
-                  </button>
-                </div>
               </div>
-            </section>
+            </div>
 
-            {/* RIGHT LIVE PRINTABLE 1-PAGE LECTURER PASSPORT CARD */}
-            <section className="lg:col-span-6">
-              <div className="sticky top-20 space-y-3 print:static">
-                <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-                  <span className="text-xs font-semibold uppercase tracking-wider pears-text-muted">
-                    {isJa ? '共有用1枚カード プレビュー' : 'Shareable 1-Page Lecturer Card'}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyEmailCard()}
-                      className="inline-flex items-center gap-1.5 rounded-lg border pears-border pears-card px-3 py-1.5 text-xs font-medium pears-text hover:border-gray-400"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-emerald-600" />
-                          {isJa ? 'コピー済み' : 'Copied'}
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          {isJa ? 'メール文をコピー' : 'Copy Email Card'}
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => window.print()}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800"
-                    >
-                      <Printer className="h-3.5 w-3.5" />
-                      {isJa ? 'PDF印刷' : 'Print / PDF'}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Crisp Editorial Printable Card */}
-                <article className="rounded-2xl border pears-border bg-white p-6 text-gray-900 shadow-sm print:border-gray-300 print:shadow-none">
-                  <div className="flex items-start justify-between border-b border-gray-200 pb-4">
-                    <div className="flex items-center gap-2.5">
-                      <PearsLogo size={28} className="text-gray-900" />
-                      <div>
-                        <p className="text-sm font-semibold tracking-tight text-gray-900">
-                          {isJa ? 'Pears 学習サポートパスポート' : 'Pears Learning Support Passport'}
-                        </p>
-                        <p className="text-[11px] text-gray-500">
-                          {isJa
-                            ? '診断名非開示 · 実践的な学習環境のリクエスト'
-                            : 'Zero-Diagnosis · Actionable STEM Learning Preferences'}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                      UDL Aligned
-                    </span>
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-gray-50 p-3 text-xs">
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
-                        {isJa ? '学生' : 'Student'}
-                      </p>
-                      <p className="mt-0.5 font-semibold text-gray-900">
-                        {passport.studentLabel || (isJa ? 'STEM履修学生' : 'STEM Student')}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
-                        {isJa ? '所属・科目' : 'Institution / Modules'}
-                      </p>
-                      <p className="mt-0.5 font-medium text-gray-800">
-                        {passport.institution || (isJa ? '大学STEM課程' : 'Higher Education STEM')}
-                        {passport.courses.length > 0 ? ` · ${passport.courses.join(', ')}` : ''}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">
-                      {isJa
-                        ? '講義・実験で特に効果が高いサポート'
-                        : 'What Helps My Brain Learn Best in Lectures & Labs'}
-                    </p>
-                    <ul className="mt-2.5 space-y-2">
-                      {passport.adjustments.map((id) => (
-                        <li key={id} className="flex items-start gap-2 text-xs text-gray-800">
-                          <span className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-gray-900" />
-                          <div>
-                            <span className="font-semibold text-gray-900">
-                              {isJa ? ADJUSTMENT_LABELS[id].ja : ADJUSTMENT_LABELS[id].en}
-                            </span>
-                            <span className="text-gray-600">
-                              {' — '}
-                              {isJa ? ADJUSTMENT_LABELS[id].detailJa : ADJUSTMENT_LABELS[id].detailEn}
-                            </span>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="mt-5 grid grid-cols-1 gap-3 border-t border-gray-100 pt-4 sm:grid-cols-2">
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
-                        {isJa ? '最適な情報形式' : 'Preferred Representations'}
-                      </p>
-                      <div className="mt-1.5 flex flex-wrap gap-1">
-                        {passport.preferredFormats.map((f) => {
-                          const opt = FORMAT_OPTIONS.find((o) => o.id === f);
-                          return (
-                            <span
-                              key={f}
-                              className="rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-[11px] font-medium text-gray-800"
-                            >
-                              {opt ? (isJa ? opt.ja : opt.en) : f}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
-                        {isJa ? '現在の視覚・音声設定（自動連携）' : 'Active Sensory Profile (Auto-Synced)'}
-                      </p>
-                      <p className="mt-1.5 text-[11px] leading-relaxed text-gray-700">
-                        {isJa
-                          ? `配色: ${prefs.theme} · 書体: ${prefs.fontFamily} · 行間: ${prefs.lineHeight} · 音声: ${prefs.ttsSpeed}x`
-                          : `Theme: ${prefs.theme.replace('_', ' ')} · Font: ${prefs.fontFamily} · Line: ${prefs.lineHeight} · Audio: ${prefs.ttsSpeed}x`}
-                      </p>
-                    </div>
-                  </div>
-
-                  {passport.customNote && (
-                    <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700">
-                      <span className="font-semibold text-gray-900">
-                        {isJa ? '学生からのメモ：' : 'Note from student: '}
-                      </span>
-                      {passport.customNote}
-                    </div>
-                  )}
-
-                  <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-3 text-[10px] text-gray-400">
-                    <span>Engineering Inclusion · Royal Academy of Engineering</span>
-                    <span>© 2026 Pears</span>
-                  </div>
-                </article>
-              </div>
-            </section>
+            <div className="flex items-center justify-end gap-2 border-t pears-border px-5 py-3.5">
+              <button
+                type="button"
+                onClick={() => setCustomising(false)}
+                className="rounded-xl border pears-border px-4 py-2 text-xs font-medium pears-text-muted"
+              >
+                {isJa ? 'キャンセル' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveAndClose()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gray-900 px-5 py-2 text-xs font-medium text-white hover:bg-gray-800"
+              >
+                <CloudCheck className="h-3.5 w-3.5" />
+                {syncStatus === 'saving'
+                  ? isJa
+                    ? '保存中…'
+                    : 'Saving…'
+                  : isJa
+                    ? '保存して反映'
+                    : 'Save & Sync'}
+              </button>
+            </div>
           </div>
-        ) : (
-          /* STAKEHOLDER & RESEARCHER INSIGHTS VIEW (Zero-PII Pedagogy & Friction Map) */
-          <section className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border pears-border pears-card p-5">
-              <div>
-                <h2 className="text-sm font-semibold pears-text">
-                  {isJa
-                    ? '匿名化された学習摩擦＆形式インサイト（教員・研究チーム向け）'
-                    : 'Anonymized Course Friction & Format Effectiveness (Lecturers & Researchers)'}
-                </h2>
-                <p className="mt-1 text-xs pears-text-muted">
-                  {isJa
-                    ? '個人情報・診断名を一切含まず、「講義のどこで負荷が上がったか」と「どの表現形式が理解を助けたか」を可視化します。'
-                    : 'Zero PII and zero diagnosis tags — surfaces where lectures triggered cognitive overload ("I Lost Track") and which multi-format representations unlocked understanding.'}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {!insights.isDemo && insights.frictionItems.length === 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setUseDemoPreview(true)}
-                    className="rounded-lg border pears-border pears-surface px-3 py-1.5 text-xs font-medium pears-text hover:border-gray-400"
-                  >
-                    {isJa ? 'サンプル研究データを表示' : 'Preview Sample Cohort View'}
-                  </button>
-                )}
-                {insights.isDemo && (
-                  <button
-                    type="button"
-                    onClick={() => setUseDemoPreview(false)}
-                    className="rounded-lg border pears-border pears-surface px-3 py-1.5 text-xs font-medium pears-text"
-                  >
-                    {isJa ? '自分のデータに戻る' : 'Back to My Live Data'}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={handleExportResearchCsv}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-gray-800"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  {isJa ? '研究用CSV出力' : 'Export Research CSV'}
-                </button>
-              </div>
-            </div>
-
-            {/* KPI Strip */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl border pears-border pears-card p-4">
-                <p className="text-[11px] font-medium pears-text-muted">
-                  {isJa ? '記録された学習セッション' : 'Tracked Study Sessions'}
-                </p>
-                <p className="mt-1 font-mono text-2xl font-semibold pears-text">
-                  {insights.totalSessions}
-                </p>
-              </div>
-              <div className="rounded-2xl border pears-border pears-card p-4">
-                <p className="text-[11px] font-medium pears-text-muted">
-                  {isJa ? 'Androidから同期された講義' : 'Lectures Synced from Android'}
-                </p>
-                <p className="mt-1 font-mono text-2xl font-semibold text-emerald-700">
-                  {insights.mobileSyncedCount}
-                </p>
-              </div>
-              <div className="rounded-2xl border pears-border pears-card p-4">
-                <p className="text-[11px] font-medium pears-text-muted">
-                  {isJa ? '認知負荷・聞き逃しポイント' : 'Cognitive Friction Moments'}
-                </p>
-                <p className="mt-1 font-mono text-2xl font-semibold text-amber-700">
-                  {insights.frictionItems.length}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              {/* Format Effectiveness */}
-              <div className="rounded-2xl border pears-border pears-card p-5">
-                <h3 className="text-sm font-semibold pears-text">
-                  {isJa ? '理解を助けた表現形式の割合' : 'Format Effectiveness Distribution'}
-                </h3>
-                {insights.formatBars.length === 0 ? (
-                  <p className="mt-4 text-xs pears-text-muted">
-                    {isJa
-                      ? 'ワークスペースで変換形式（手順解説・表・図解など）を使うと、ここに自動集計されます。'
-                      : 'Generate artifacts in any workspace (or click "Preview Sample Cohort View" above) to see format distribution.'}
-                  </p>
-                ) : (
-                  <div className="mt-4 space-y-3">
-                    {insights.formatBars.map((bar) => (
-                      <div key={bar.label} className="space-y-1">
-                        <div className="flex justify-between text-xs">
-                          <span className="font-medium capitalize pears-text">{bar.label}</span>
-                          <span className="font-mono pears-text-muted">
-                            {bar.pct}% ({bar.count})
-                          </span>
-                        </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full pears-surface">
-                          <div
-                            className="h-full rounded-full bg-gray-900"
-                            style={{ width: `${Math.max(8, bar.pct)}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Cognitive Friction Timeline */}
-              <div className="rounded-2xl border pears-border pears-card p-5">
-                <h3 className="text-sm font-semibold pears-text">
-                  {isJa
-                    ? '講義中のつまずきタイムライン（聞き逃した箇所）'
-                    : 'Lecture Friction Timeline ("I Lost Track" Clusters)'}
-                </h3>
-                {insights.frictionItems.length === 0 ? (
-                  <p className="mt-4 text-xs pears-text-muted">
-                    {isJa
-                      ? 'WebまたはAndroidでライブ録音中に「聞き逃した」を押すと、振り返りポイントがここに集まります。'
-                      : 'Tap "I Lost Track" during Web or Android live recording to log timestamped friction moments for review.'}
-                  </p>
-                ) : (
-                  <div className="mt-4 space-y-3">
-                    {insights.frictionItems.slice(0, 6).map((item, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 text-xs"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-amber-950">
-                            <AlertCircle className="h-3.5 w-3.5 text-amber-700" />
-                            {item.courseTag} · {formatMmSs(item.timestampSec)}
-                          </span>
-                          <span className="rounded bg-white px-2 py-0.5 text-[10px] font-medium text-gray-600">
-                            {item.capturedOn === 'android' ? 'Android' : 'Web'}
-                          </span>
-                        </div>
-                        <p className="mt-1 font-medium text-gray-900">{item.title}</p>
-                        <p className="mt-1 leading-relaxed text-amber-900">{item.summary}</p>
-                        {item.noteId && (
-                          <Link
-                            href={`/app/workspace/${encodeURIComponent(item.noteId)}`}
-                            className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-gray-900 hover:underline"
-                          >
-                            {isJa ? 'ワークスペースで復習する' : 'Review in Workspace'}{' '}
-                            <ArrowRight className="h-3 w-3" />
-                          </Link>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-        )}
-      </main>
-
-      <AuthModal
-        open={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        reason={
-          isJa
-            ? 'ログインすると学習サポートパスポートがWebとAndroid間で自動同期されます。'
-            : 'Sign in to sync your Learning Passport and lecture notes seamlessly between Web and Android.'
-        }
-        onSuccess={() => void handleSaveSync()}
-      />
+        </div>
+      )}
     </div>
   );
 }

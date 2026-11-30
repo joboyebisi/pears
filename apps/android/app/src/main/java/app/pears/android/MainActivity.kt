@@ -872,116 +872,221 @@ fun PearsAndroidApp(
                 }
 
                 // =================================================================
-                // TAB 3: PEARS LEARNING PASSPORT (ZERO-DIAGNOSIS + SHARE SHEET)
+                // TAB 3: AUTH-GATED 1-PAGE LEARNING PASSPORT + CUSTOMISE + COURSES
                 // =================================================================
                 else -> {
-                    Text(
-                        if (isJa) "学習サポートパスポート" else "Learning Support Passport",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = sensoryTheme.ink
-                    )
-                    Text(
-                        if (isJa) "診断名を開示せず、講義や実験で助けになる配慮だけを1枚にまとめて教員へ共有できます（Webと自動同期）。"
-                        else "Zero diagnosis disclosed — share concrete classroom & lab preferences with STEM lecturers in 2 taps (synced with Web).",
-                        fontSize = 12.sp,
-                        color = sensoryTheme.muted,
-                        lineHeight = 18.sp
-                    )
+                    var editingPassport by remember { mutableStateOf(false) }
 
-                    OutlinedTextField(
-                        value = passportName,
-                        onValueChange = { passportName = it },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(if (isJa) "氏名またはイニシャル" else "Name or initials") }
-                    )
-                    OutlinedTextField(
-                        value = passportInst,
-                        onValueChange = { passportInst = it },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(if (isJa) "大学・学部（例：琉球大学）" else "University / Department") }
-                    )
-                    OutlinedTextField(
-                        value = passportCourses,
-                        onValueChange = { passportCourses = it },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(if (isJa) "履修科目（カンマ区切り）" else "Courses (comma-separated)") }
-                    )
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        PASSPORT_ADJUSTMENTS.forEach { (id, enLabel, jaLabel) ->
-                            val selected = selectedAdjustments.contains(id)
-                            FilterChip(
-                                selected = selected,
-                                onClick = {
-                                    if (selected) selectedAdjustments.remove(id)
-                                    else selectedAdjustments.add(id)
-                                },
-                                label = { Text(if (isJa) jaLabel else enLabel, fontSize = 12.sp) }
-                            )
+                    if (signedInEmail == null) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = sensoryTheme.surface),
+                            border = BorderStroke(1.dp, sensoryTheme.border),
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(22.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(Icons.Rounded.Badge, null, modifier = Modifier.size(34.dp), tint = sensoryTheme.ink)
+                                Text(
+                                    if (isJa) "ログインしてパスポートを作成・共有" else "Sign in to access your Learning Passport",
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = sensoryTheme.ink
+                                )
+                                Text(
+                                    if (isJa) "診断名非開示の1枚カードをWebと同期し、コースの匿名質問や資料最適化に連携できます。"
+                                    else "Your zero-diagnosis 1-page support card stays private to your account, syncs with Pears Web, and connects to course Q&A.",
+                                    fontSize = 12.sp,
+                                    color = sensoryTheme.muted,
+                                    lineHeight = 18.sp
+                                )
+                                Button(
+                                    onClick = { showAuthDialog = true },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF111827))
+                                ) {
+                                    Text(if (isJa) "ログイン" else "Sign in →", color = Color.White)
+                                }
+                            }
                         }
-                    }
-
-                    OutlinedTextField(
-                        value = passportNote,
-                        onValueChange = { passportNote = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(if (isJa) "教員への一言メモ（任意）" else "Optional note for lecturers") }
-                    )
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            onClick = {
-                                scope.launch {
-                                    val entity = LearningPassportEntity(
-                                        id = "profile",
-                                        studentLabel = passportName,
-                                        institution = passportInst,
-                                        coursesCsv = passportCourses,
-                                        adjustmentsCsv = selectedAdjustments.joinToString(","),
-                                        customNote = passportNote,
-                                        updatedAtEpochMs = System.currentTimeMillis()
-                                    )
-                                    val synced = syncRepo.syncPassport(entity)
-                                    syncToast = if (synced) {
-                                        if (isJa) "パスポートをWebと同期しました" else "Passport synced with Pears Web"
-                                    } else {
-                                        if (isJa) "端末に保存しました" else "Saved locally (sign in to sync)"
+                    } else {
+                        // Main Hero: Clean Shareable 1-Page Passport Card
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    PearsLogoMark(size = 28.dp)
+                                    Spacer(Modifier.width(10.dp))
+                                    Column {
+                                        Text(
+                                            if (isJa) "学習サポートパスポート" else "Learning Support Passport",
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 16.sp,
+                                            color = Color(0xFF111827)
+                                        )
+                                        Text(
+                                            if (isJa) "診断名非開示 · UDL配慮カード" else "Zero-Diagnosis · Actionable STEM Preferences",
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF6B7280)
+                                        )
                                     }
                                 }
-                            },
-                            modifier = Modifier.weight(1f),
-                            border = BorderStroke(1.dp, sensoryTheme.border)
-                        ) {
-                            Icon(Icons.Rounded.CloudSync, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (isJa) "保存・同期" else "Save & Sync", color = sensoryTheme.ink)
+
+                                Text(
+                                    "${passportName.ifBlank { signedInEmail ?: "Student" }} · ${passportInst.ifBlank { "STEM" }} · $passportCourses",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF374151)
+                                )
+
+                                PASSPORT_ADJUSTMENTS.filter { selectedAdjustments.contains(it.first) }.forEach { (_, enL, jaL) ->
+                                    Text(
+                                        "• ${if (isJa) jaL else enL}",
+                                        fontSize = 12.5.sp,
+                                        color = Color(0xFF111827)
+                                    )
+                                }
+
+                                if (passportNote.isNotBlank()) {
+                                    Text(
+                                        passportNote,
+                                        fontSize = 11.5.sp,
+                                        color = Color(0xFF4B5563)
+                                    )
+                                }
+                            }
                         }
 
-                        Button(
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = { editingPassport = !editingPassport },
+                                modifier = Modifier.weight(1f),
+                                border = BorderStroke(1.dp, sensoryTheme.border)
+                            ) {
+                                Text(
+                                    if (editingPassport) (if (isJa) "閉じる" else "Done") else (if (isJa) "編集" else "Customise"),
+                                    color = sensoryTheme.ink,
+                                    fontSize = 12.sp
+                                )
+                            }
+                            Button(
+                                onClick = {
+                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(
+                                            Intent.EXTRA_SUBJECT,
+                                            if (isJa) "Pears 学習サポートパスポート" else "Pears Learning Support Passport"
+                                        )
+                                        putExtra(Intent.EXTRA_TEXT, buildPassportShareText())
+                                    }
+                                    context.startActivity(Intent.createChooser(sendIntent, null))
+                                },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF111827))
+                            ) {
+                                Icon(Icons.Rounded.Share, null, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (isJa) "教員へ共有" else "Share Card", color = Color.White, fontSize = 12.sp)
+                            }
+                        }
+
+                        OutlinedButton(
                             onClick = {
-                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(
-                                        Intent.EXTRA_SUBJECT,
-                                        if (isJa) "Pears 学習サポートパスポート" else "Pears Learning Support Passport"
-                                    )
-                                    putExtra(Intent.EXTRA_TEXT, buildPassportShareText())
-                                }
-                                context.startActivity(Intent.createChooser(sendIntent, null))
+                                val langQuery = if (isJa) "?lang=ja" else ""
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("$PEARS_WEB_BASE/app/courses$langQuery"))
+                                )
                             },
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF111827))
+                            modifier = Modifier.fillMaxWidth(),
+                            border = BorderStroke(1.dp, sensoryTheme.border)
                         ) {
-                            Icon(Icons.Rounded.Share, null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.OpenInBrowser, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(if (isJa) "教員へ共有" else "Share Card", color = Color.White)
+                            Text(
+                                if (isJa) "コース・匿名質問・課題提出を開く (Web)" else "Open Courses, Anonymous Q&A & Assignments",
+                                color = sensoryTheme.ink,
+                                fontSize = 12.sp
+                            )
+                        }
+
+                        if (editingPassport) {
+                            OutlinedTextField(
+                                value = passportName,
+                                onValueChange = { passportName = it },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(if (isJa) "氏名またはイニシャル" else "Name or initials") }
+                            )
+                            OutlinedTextField(
+                                value = passportInst,
+                                onValueChange = { passportInst = it },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(if (isJa) "大学・学部（例：琉球大学）" else "University / Department") }
+                            )
+                            OutlinedTextField(
+                                value = passportCourses,
+                                onValueChange = { passportCourses = it },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(if (isJa) "履修科目（カンマ区切り）" else "Courses (comma-separated)") }
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                PASSPORT_ADJUSTMENTS.forEach { (id, enLabel, jaLabel) ->
+                                    val selected = selectedAdjustments.contains(id)
+                                    FilterChip(
+                                        selected = selected,
+                                        onClick = {
+                                            if (selected) selectedAdjustments.remove(id)
+                                            else selectedAdjustments.add(id)
+                                        },
+                                        label = { Text(if (isJa) jaLabel else enLabel, fontSize = 12.sp) }
+                                    )
+                                }
+                            }
+                            OutlinedTextField(
+                                value = passportNote,
+                                onValueChange = { passportNote = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(if (isJa) "教員への一言メモ（任意）" else "Optional note for lecturers") }
+                            )
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        val entity = LearningPassportEntity(
+                                            id = "profile",
+                                            studentLabel = passportName,
+                                            institution = passportInst,
+                                            coursesCsv = passportCourses,
+                                            adjustmentsCsv = selectedAdjustments.joinToString(","),
+                                            customNote = passportNote,
+                                            updatedAtEpochMs = System.currentTimeMillis()
+                                        )
+                                        val synced = syncRepo.syncPassport(entity)
+                                        editingPassport = false
+                                        syncToast = if (synced) {
+                                            if (isJa) "パスポートをWebと同期しました" else "Passport synced with Pears Web"
+                                        } else {
+                                            if (isJa) "端末に保存しました" else "Saved locally"
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF111827))
+                            ) {
+                                Icon(Icons.Rounded.CloudSync, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (isJa) "保存して同期" else "Save & Sync", color = Color.White)
+                            }
                         }
                     }
                 }

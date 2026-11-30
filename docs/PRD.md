@@ -609,4 +609,34 @@ To ensure parity and genuine Web ↔ Mobile continuity:
   4. **Learning Passport:** Real-time Firestore-synced Digital Learning Passport (`/users/{uid}/passport/profile`) with 1-tap Android native Share Sheet (`Intent.ACTION_SEND`) to share the diagnosis-free support card with any lecturer or disability advisor.
 - **Unified Firestore Sync Contract (`/users/{uid}/...`):** Both Web (`apps/web/src/app/api/notes`, `/api/passport`, `/api/workspaces/[id]`) and Android (`PearsCloudSyncRepository.kt`) read/write identical owner-isolated Firestore paths governed by `firestore.rules`.
 
+---
+
+## 16. v2.1 End-to-End RBAC Course Hub, Low-Anxiety Multilingual Q&A, & Multi-Agent Harness
+
+### 16.1 Research Grounding: Neurodivergent + International/ESL Curb-Cut Effect
+Higher-education STEM literature confirms that rapid verbally dominated lectures create intersecting barriers: **working-memory overload & social masking** for neurodivergent students and **Foreign Language Classroom Anxiety (FLCA)** for international students studying STEM in a second language. Structured, asynchronous, pre/post-lecture Q&A backchannels (avoiding noisy live chat feeds that overwhelm ADHD learners) with optional anonymity and AI polishing/translation lower affective barriers for *both* cohorts simultaneously.
+
+### 16.2 Role-Based Access Control (RBAC: `student` vs. `lecturer`)
+- **Authority & Enforcement:** User roles are persisted server-side in `/users/{uid}` via `/api/user/role` (direct client role self-escalation blocked in `firestore.rules`). All `/courses/**` documents are mediated strictly through Firebase Admin SDK API routes (`/api/courses/**`), ensuring:
+  1. **Zero-Leak Anonymity:** On anonymous questions (`isAnonymous: true`), `authorUid` and `authorName` are **never returned** in API responses to lecturers or peers.
+  2. **Zero-PII Cohort Aggregation:** Lecturers receive only aggregated percentages of shared Learning Passports — never individual diagnoses or personal notes.
+  3. **Scoped Submissions:** Lecturers review all submissions in courses they own; students view and submit only their own work.
+
+### 16.3 Role-Guarded Multi-Agent Harness (`course-agents.ts` + Firebase AI Logic Hybrid)
+Controlled by `assertAgentRoleAllowed(agentId, role)` and backed by `generateHybridContent` (On-Device Gemini Nano → Firebase AI Logic → Vertex AI `gemini-3.8-flash`):
+
+| Agent | Permitted Roles | Capability |
+|---|---|---|
+| **`QuestionPolisherAgent`** | `student`, `lecturer` | Removes apologetic/anxious filler, structures rough voice/text drafts into clear academic questions in the course's teaching language (`EN`/`JA`), and returns a **back-translation** in the student's native language so international students trust every word before sending. |
+| **`CohortMaterialAdapterAgent`** | `lecturer` only | Reads the course's live aggregated Cohort Learning Passport profile and adapts raw uploaded PDF slides or teaching notes into a 2-minute pre-lecture preview, plain-language summary, key-terms glossary, and numbered step-by-step guide. |
+| **`LecturerReplyClarityAgent`** | `lecturer` only | Refines lecturer replies into calm, non-verbose guidance and translates them back into the asking student's first language when different from the teaching language. |
+| **`AssignmentScaffolderAgent`** | `lecturer`, `student` | Generates a **First 5-Minute Starter Step** and 4–5 calm micro-steps for every course assignment to eliminate ADHD task-initiation paralysis. |
+
+### 16.4 End-to-End Workflows
+- **Auth-Gated Learning Passport (`/app/passport`):** Clicking Passport in the navbar requires sign-in. Signed-in learners see their elevated **Shareable 1-Page Passport Card** as the hero view with a slide-over **Customise Passport** drawer, **Share with Course**, **Copy**, and **Print/PDF**.
+- **Course Hub (`/app/courses` & `/app/courses/[courseId]`):**
+  - **Lecturers:** Create course → share 6-char Join Code → view **Cohort Passport Insights** → upload topic slides/PDFs + click **Adapt for This Cohort (AI)** → reply to pre/post-lecture & anonymous feedback questions → publish scaffolded assignments & review student submissions.
+  - **Students:** Join course via code (opt-in zero-diagnosis Passport sharing) → click **Open & Adapt in My Workspace** on any lecturer topic to transform slides into Bullets, Tables, Diagrams, Step-by-Step, Quick Check, or Audio → ask **Before/After Lecture Questions or Give Feedback** via typing, **Voice Input**, or guided chips (Named or **Anonymous**, any language + AI Polish/Translate) → **Submit Assignments** (text, PDF upload, or checklist) with calm lecturer feedback.
+
+
 

@@ -127,11 +127,12 @@ service cloud.firestore {
     // Domain Validators (Used in BOTH create and update)
     // ===============================================================
     function isValidUserProfile(data, userId) {
-      return hasOnlyAllowedFields(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt']) &&
+      return hasOnlyAllowedFields(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt', 'updatedAt']) &&
         hasRequiredFields(['uid', 'createdAt', 'updatedAt']) &&
         data.uid == userId &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&
+        (!('role' in data) || data.role in ['student', 'lecturer']) &&
         (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 80)) &&
         (!('email' in data) || isValidEmail(data.email)) &&
         (!('photoURL' in data) || (isValidHttpUrl(data.photoURL) && data.photoURL.size() <= 500));
@@ -270,11 +271,16 @@ service cloud.firestore {
     // ===============================================================
     match /users/{userId} {
       allow read: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidUserProfile(request.resource.data, userId);
+      // Prevent client-side self-escalation to 'lecturer': direct client writes only allow default 'student' role;
+      // lecturer role assignment is mediated through the authenticated server API (/api/user/role).
+      allow create: if isOwner(userId) &&
+        isValidUserProfile(request.resource.data, userId) &&
+        (!('role' in request.resource.data) || request.resource.data.role == 'student');
       allow update: if isOwner(userId) &&
         isValidUserProfile(request.resource.data, userId) &&
         request.resource.data.uid == resource.data.uid &&
-        request.resource.data.createdAt == resource.data.createdAt;
+        request.resource.data.createdAt == resource.data.createdAt &&
+        (!('role' in request.resource.data) || request.resource.data.role == resource.data.role);
       allow delete: if isOwner(userId);
 
       match /preferences/{prefId} {
@@ -332,6 +338,15 @@ service cloud.firestore {
           allow delete: if isOwner(userId);
         }
       }
+    }
+
+    // Course Hub collections (/courses/{courseId}/**):
+    // Strictly server-mediated via Firebase Admin SDK API routes (/api/courses/**) so:
+    // 1. Anonymous student question authors (authorUid) can NEVER be queried or leaked via client SDK.
+    // 2. Cohort Learning Passport Insights are aggregated strictly server-side with zero PII.
+    // 3. RBAC (lecturer vs. enrolled student) is enforced atomically on every read and write.
+    match /courses/{courseId}/{document=**} {
+      allow read, write: if false;
     }
 
     // Default deny everything else

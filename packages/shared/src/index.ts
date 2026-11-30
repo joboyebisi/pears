@@ -174,6 +174,123 @@ export type LearningPassport = z.infer<typeof LearningPassportSchema>;
 export const DEFAULT_LEARNING_PASSPORT: LearningPassport = LearningPassportSchema.parse({});
 
 // ============================================================================
+// RBAC & Inclusive Course Hub (Lecturers / Tutors + Neurodivergent & ESL Students)
+// Supports Cohort Passport Insights, AI Material Adaptation, Low-Anxiety
+// Pre/Post-Lecture Anonymous Multilingual Q&A, and Multi-Format Assignments.
+// ============================================================================
+
+export const USER_ROLES = ['student', 'lecturer'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export const CohortAdaptedBriefSchema = z.object({
+  preLecturePreview: z.string(),
+  plainLanguageSummary: z.string(),
+  keyTerms: z.array(z.object({ term: z.string(), simpleMeaning: z.string() })).default([]),
+  stepByStepGuide: z.array(z.string()).default([]),
+  cohortTailoringNote: z.string().default(''),
+});
+
+export type CohortAdaptedBrief = z.infer<typeof CohortAdaptedBriefSchema>;
+
+export const CourseSchema = z.object({
+  id: z.string(),
+  code: z.string().min(2).max(24),
+  title: z.string().min(2).max(160),
+  term: z.string().max(40).default('2026–2027'),
+  institution: z.string().max(120).default(''),
+  teachingLanguage: z.enum(['en', 'ja']).default('en'),
+  joinCode: z.string().min(4).max(12),
+  lecturerUid: z.string(),
+  lecturerName: z.string().max(80).default('Lecturer'),
+  studentCount: z.number().int().min(0).default(0),
+  sharedPassportCount: z.number().int().min(0).default(0),
+  myRole: z.enum(USER_ROLES).optional(),
+  myPassportShared: z.boolean().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export type Course = z.infer<typeof CourseSchema>;
+
+export const CourseTopicSchema = z.object({
+  id: z.string(),
+  courseId: z.string(),
+  title: z.string().min(2).max(180),
+  weekLabel: z.string().max(40).default('Week 1'),
+  sourceType: z.enum(['pdf', 'slides', 'notes', 'youtube']).default('notes'),
+  fileName: z.string().max(180).optional(),
+  rawContent: z.string().max(120000),
+  adaptedCohortBrief: CohortAdaptedBriefSchema.optional(),
+  createdAt: z.string(),
+});
+
+export type CourseTopic = z.infer<typeof CourseTopicSchema>;
+
+export const QUESTION_TIMINGS = ['before_lecture', 'after_lecture', 'feedback'] as const;
+export type QuestionTiming = (typeof QUESTION_TIMINGS)[number];
+
+export const CourseQuestionSchema = z.object({
+  id: z.string(),
+  courseId: z.string(),
+  topicId: z.string().optional(),
+  topicTitle: z.string().max(180).optional(),
+  timing: z.enum(QUESTION_TIMINGS).default('after_lecture'),
+  isAnonymous: z.boolean().default(true),
+  displayAuthor: z.string().max(80).default('Anonymous'),
+  isOwnQuestion: z.boolean().optional(),
+  originalText: z.string().min(2).max(4000),
+  originalLanguage: z.string().max(32).default('en'),
+  polishedText: z.string().max(4000).optional(),
+  backTranslation: z.string().max(4000).optional(),
+  inputMode: z.enum(['text', 'voice', 'guided_chip']).default('text'),
+  upvotes: z.number().int().min(0).default(0),
+  lecturerReply: z.string().max(4000).optional(),
+  lecturerReplyTranslated: z.string().max(4000).optional(),
+  repliedAt: z.string().optional(),
+  createdAt: z.string(),
+});
+
+export type CourseQuestion = z.infer<typeof CourseQuestionSchema>;
+
+export const CourseAssignmentSchema = z.object({
+  id: z.string(),
+  courseId: z.string(),
+  title: z.string().min(2).max(180),
+  instructions: z.string().min(4).max(20000),
+  dueDateIso: z.string().max(32).default(''),
+  firstFiveMinStarter: z.string().max(300).default(''),
+  starterSteps: z.array(z.string().max(200)).max(8).default([]),
+  createdAt: z.string(),
+});
+
+export type CourseAssignment = z.infer<typeof CourseAssignmentSchema>;
+
+export const AssignmentSubmissionSchema = z.object({
+  id: z.string(),
+  assignmentId: z.string(),
+  courseId: z.string(),
+  studentUid: z.string(),
+  studentName: z.string().max(80),
+  format: z.enum(['text', 'workspace_link', 'pdf_notes', 'checklist']).default('text'),
+  content: z.string().min(2).max(60000),
+  workspaceId: z.string().max(128).optional(),
+  fileName: z.string().max(180).optional(),
+  status: z.enum(['submitted', 'reviewed']).default('submitted'),
+  lecturerFeedback: z.string().max(4000).optional(),
+  submittedAt: z.string(),
+});
+
+export type AssignmentSubmission = z.infer<typeof AssignmentSubmissionSchema>;
+
+export interface CohortPassportInsights {
+  enrolledCount: number;
+  sharedPassportCount: number;
+  topAdjustments: Array<{ id: PassportAdjustmentId; count: number; pct: number }>;
+  topFormats: Array<{ id: OutputFormat; count: number; pct: number }>;
+  communicationPrefs: Array<{ id: string; count: number; pct: number }>;
+}
+
+// ============================================================================
 // Structured Multi-Format Artifact Payloads (with Source-Grounded Citations)
 // ============================================================================
 

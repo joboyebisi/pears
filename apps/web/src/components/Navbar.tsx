@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookMarked, IdCard, LogOut, User as UserIcon } from 'lucide-react';
+import { BookMarked, GraduationCap, IdCard, LogOut, User as UserIcon } from 'lucide-react';
 import { PearsLogo } from '@/components/PearsLogo';
 import { SensoryBar } from '@/components/SensoryBar';
 import { LanguageToggle } from '@/components/LanguageToggle';
@@ -13,7 +13,7 @@ import { useAccessibility } from '@/lib/accessibility/theme-context';
 
 export function Navbar() {
   const pathname = usePathname();
-  const { user, signOut, firebaseReady } = useAuth();
+  const { user, role, signOut, firebaseReady } = useAuth();
   const { copy } = useAccessibility();
   const [authOpen, setAuthOpen] = useState(false);
 
@@ -28,6 +28,18 @@ export function Navbar() {
 
           <div className="flex items-center gap-2">
             <Link
+              href="/app/courses"
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                pathname?.startsWith('/app/courses')
+                  ? 'border-gray-900 bg-gray-900 text-white'
+                  : 'pears-border pears-text-body hover:opacity-80'
+              }`}
+            >
+              <GraduationCap className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{copy.nav.courses}</span>
+            </Link>
+
+            <Link
               href="/app/notes"
               className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
                 pathname?.startsWith('/app/notes')
@@ -36,20 +48,31 @@ export function Navbar() {
               }`}
             >
               <BookMarked className="h-3.5 w-3.5" />
-              <span>{copy.nav.notes}</span>
+              <span className="hidden md:inline">{copy.nav.notes}</span>
             </Link>
 
-            <Link
-              href="/app/passport"
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                pathname?.startsWith('/app/passport')
-                  ? 'border-gray-900 bg-gray-900 text-white'
-                  : 'pears-border pears-text-body hover:opacity-80'
-              }`}
-            >
-              <IdCard className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{copy.nav.passport}</span>
-            </Link>
+            {user ? (
+              <Link
+                href="/app/passport"
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  pathname?.startsWith('/app/passport')
+                    ? 'border-gray-900 bg-gray-900 text-white'
+                    : 'pears-border pears-text-body hover:opacity-80'
+                }`}
+              >
+                <IdCard className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{copy.nav.passport}</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAuthOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border pears-border px-2.5 py-1.5 text-xs font-medium pears-text-body hover:opacity-80"
+              >
+                <IdCard className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{copy.nav.passport}</span>
+              </button>
+            )}
 
             <LanguageToggle />
 
@@ -57,9 +80,14 @@ export function Navbar() {
 
             {user ? (
               <div className="flex items-center gap-1.5">
-                <span className="hidden items-center gap-1.5 rounded-lg border pears-border px-2.5 py-1.5 text-xs pears-text-body sm:inline-flex">
+                <span className="hidden items-center gap-1.5 rounded-lg border pears-border px-2.5 py-1.5 text-xs pears-text-body lg:inline-flex">
                   <UserIcon className="h-3 w-3" />
                   {user.displayName?.split(' ')[0] || user.email?.split('@')[0] || copy.nav.studentFallback}
+                  {role === 'lecturer' && (
+                    <span className="rounded bg-gray-900 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                      Tutor
+                    </span>
+                  )}
                 </span>
                 <button
                   type="button"
