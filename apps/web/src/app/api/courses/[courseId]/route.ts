@@ -3,12 +3,16 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import type {
   CohortPassportInsights,
+  CourseMember,
   OutputFormat,
   PassportAdjustmentId,
 } from '@pears/shared';
 import { getAdminDb, verifyRequestUser } from '@/lib/firebase/admin';
+import { generateMemorableJoinCode } from '@/lib/courses/invite-code';
 
-const UpdateCourseLinksSchema = z.object({
+const UpdateCourseSettingsSchema = z.object({
+  accessMode: z.enum(['open', 'private']).optional(),
+  regenerateJoinCode: z.boolean().optional(),
   meetingPlatform: z.enum(['zoom', 'teams', 'meet', 'other']).optional(),
   meetingUrl: z.string().max(1000).optional(),
   lmsPlatform: z.enum(['canvas', 'moodle', 'google_classroom', 'blackboard', 'other']).optional(),
@@ -43,22 +47,67 @@ export async function GET(
     const isLecturer = cd.lecturerUid === user.uid;
 
     const enrollSnap = await courseRef.collection('enrollments').doc(user.uid).get();
-    if (!isLecturer && !enrollSnap.exists) {
-      return NextResponse.json({ error: 'Not enrolled in this course.' }, { status: 403 });
+    const enrollData = enrollSnap.exists ? enrollSnap.data() || {} : null;
+    const enrollStatus = enrollData?.status || (enrollSnap.exists ? 'admitted' : null);
+
+    if (!isLecturer) {
+      if (!enrollSnap.exists) {
+        return NextResponse.json({ error: 'Not enrolled in this course.' }, { status: 403 });
+      }
+      if (enrollStatus === 'pending') {
+        return NextResponse.json(
+          {
+            error: 'Your join request is awaiting lecturer approval.',
+            enrollmentStatus: 'pending',
+            courseTitle: cd.title || 'Course',
+          },
+          { status: 403 }
+        );
+      }
+      if (enrollStatus === 'rejected') {
+        return NextResponse.json(
+          {
+            error: 'Access to this private course was not approved by the lecturer.',
+            enrollmentStatus: 'rejected',
+            courseTitle: cd.title || 'Course',
+          },
+          { status: 403 }
+        );
+      }
     }
 
-    // Aggregate Cohort Learning Passport Insights strictly server-side (Zero PII / Zero Diagnoses!)
+    // Aggregate Cohort Learning Passport Insights & Lecturer Member Roster strictly server-side
     let cohortInsights: CohortPassportInsights | null = null;
+    let members: CourseMember[] = [];
+    let pendingCount = 0;
+
     if (isLecturer) {
       const allEnroll = await courseRef.collection('enrollments').limit(500).get();
       const adjCounts = new Map<string, number>();
       const fmtCounts = new Map<string, number>();
       const commCounts = new Map<string, number>();
+      let admittedCount = 0;
       let sharedCount = 0;
 
       for (const doc of allEnroll.docs) {
         const ed = doc.data();
-        if (!ed.sharePassport || !ed.passportSnapshot) continue;
+        const status: CourseMember['status'] =
+          ed.status === 'pending' || ed.status === 'rejected' ? ed.status : 'admitted';
+        if (status === 'pending') pendingCount += 1;
+        if (status === 'admitted') admittedCount += 1;
+
+        members.push({
+          uid: ed.uid || doc.id,
+          displayName: ed.displayName || 'Student',
+          status,
+          sharePassport: Boolean(ed.sharePassport),
+          joinedAt:
+            ed.joinedAt?.toDate?.()?.toISOString?.() ||
+            ed.updatedAt?.toDate?.()?.toISOString?.() ||
+            new Date().toISOString(),
+        });
+
+        if (status !== 'admitted' || !ed.sharePassport || !ed.passportSnapshot) continue;
         sharedCount += 1;
         const ps = ed.passportSnapshot as {
           adjustments?: string[];
@@ -75,9 +124,13 @@ export async function GET(
         }
       }
 
+      // Put pending requests first, then admitted, then rejected
+      const orderRank = { pending: 0, admitted: 1, rejected: 2 };
+      members = members.sort((a, b) => orderRank[a.status] - orderRank[b.status]);
+
       const denom = sharedCount || 1;
       cohortInsights = {
-        enrolledCount: allEnroll.size,
+        enrolledCount: admittedCount,
         sharedPassportCount: sharedCount,
         topAdjustments: Array.from(adjCounts.entries())
           .sort((a, b) => b[1] - a[1])
@@ -103,7 +156,6 @@ export async function GET(
       };
     }
 
-    // Fetch Topics, Questions, Assignments, and Scoped Submissions in parallel
     const [topicsSnap, questionsSnap, assignmentsSnap, submissionsSnap] = await Promise.all([
       courseRef.collection('topics').orderBy('createdAt', 'desc').limit(50).get(),
       courseRef.collection('questions').orderBy('createdAt', 'desc').limit(100).get(),
@@ -136,7 +188,6 @@ export async function GET(
       };
     });
 
-    // CRITICAL PRIVACY GUARANTEE: Never return authorUid or real student name on anonymous questions!
     const questions = questionsSnap.docs.map((doc) => {
       const d = doc.data();
       const isAnon = Boolean(d.isAnonymous);
@@ -172,9 +223,10 @@ export async function GET(
         dueDateIso: d.dueDateIso || '',
         aiPolicy: d.aiPolicy || 'accessibility_only',
         aiPolicyNote: d.aiPolicyNote || '',
-        allowedModes: Array.isArray(d.allowedModes) && d.allowedModes.length > 0
-          ? d.allowedModes
-          : ['writing', 'coding', 'maths'],
+        allowedModes:
+          Array.isArray(d.allowedModes) && d.allowedModes.length > 0
+            ? d.allowedModes
+            : ['writing', 'coding', 'maths'],
         provenanceRecommended: d.provenanceRecommended !== false,
         firstFiveMinStarter: d.firstFiveMinStarter || '',
         starterSteps: Array.isArray(d.starterSteps) ? d.starterSteps : [],
@@ -212,6 +264,7 @@ export async function GET(
         term: cd.term || '2026–2027',
         institution: cd.institution || '',
         teachingLanguage: cd.teachingLanguage === 'ja' ? 'ja' : 'en',
+        accessMode: cd.accessMode === 'private' ? 'private' : 'open',
         meetingPlatform: cd.meetingPlatform || undefined,
         meetingUrl: cd.meetingUrl || undefined,
         lmsPlatform: cd.lmsPlatform || undefined,
@@ -221,14 +274,19 @@ export async function GET(
         joinCode: cd.joinCode || '',
         lecturerUid: cd.lecturerUid,
         lecturerName: cd.lecturerName || 'Lecturer',
-        studentCount: cd.studentCount || 0,
-        sharedPassportCount: cd.sharedPassportCount || 0,
+        studentCount: cohortInsights ? cohortInsights.enrolledCount : cd.studentCount || 0,
+        sharedPassportCount: cohortInsights
+          ? cohortInsights.sharedPassportCount
+          : cd.sharedPassportCount || 0,
+        pendingCount: isLecturer ? pendingCount : undefined,
         myRole: isLecturer ? 'lecturer' : 'student',
-        myPassportShared: Boolean(enrollSnap.data()?.sharePassport),
+        myEnrollmentStatus: isLecturer ? 'admitted' : enrollStatus || 'admitted',
+        myPassportShared: Boolean(enrollData?.sharePassport),
         createdAt: cd.createdAt?.toDate?.()?.toISOString?.() || new Date().toISOString(),
         updatedAt: cd.updatedAt?.toDate?.()?.toISOString?.() || new Date().toISOString(),
       },
       cohortInsights,
+      members: isLecturer ? members : [],
       topics,
       questions,
       assignments,
@@ -255,30 +313,40 @@ export async function PATCH(
     if (!courseSnap.exists) {
       return NextResponse.json({ error: 'Course not found.' }, { status: 404 });
     }
-    if (courseSnap.data()?.lecturerUid !== user.uid) {
+    const cd = courseSnap.data() || {};
+    if (cd.lecturerUid !== user.uid) {
       return NextResponse.json(
-        { error: 'Only the course lecturer can update classroom & LMS links.' },
+        { error: 'Only the course lecturer can update course settings and access rules.' },
         { status: 403 }
       );
     }
 
-    const parsed = UpdateCourseLinksSchema.parse(await req.json());
-    await courseRef.set(
-      {
-        meetingPlatform: parsed.meetingPlatform || 'zoom',
-        meetingUrl: sanitizeUrl(parsed.meetingUrl),
-        lmsPlatform: parsed.lmsPlatform || 'canvas',
-        lmsUrl: sanitizeUrl(parsed.lmsUrl),
-        syllabusUrl: sanitizeUrl(parsed.syllabusUrl),
-        scheduleNote: (parsed.scheduleNote || '').trim(),
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true }
-    );
+    const parsed = UpdateCourseSettingsSchema.parse(await req.json());
+    const updates: Record<string, unknown> = {
+      updatedAt: FieldValue.serverTimestamp(),
+    };
 
-    return NextResponse.json({ ok: true });
+    if (parsed.accessMode) updates.accessMode = parsed.accessMode;
+    let nextJoinCode: string | undefined;
+    if (parsed.regenerateJoinCode) {
+      nextJoinCode = generateMemorableJoinCode(String(cd.code || 'PEARS'));
+      updates.joinCode = nextJoinCode;
+    }
+    if (parsed.meetingPlatform !== undefined) updates.meetingPlatform = parsed.meetingPlatform;
+    if (parsed.meetingUrl !== undefined) updates.meetingUrl = sanitizeUrl(parsed.meetingUrl);
+    if (parsed.lmsPlatform !== undefined) updates.lmsPlatform = parsed.lmsPlatform;
+    if (parsed.lmsUrl !== undefined) updates.lmsUrl = sanitizeUrl(parsed.lmsUrl);
+    if (parsed.syllabusUrl !== undefined) updates.syllabusUrl = sanitizeUrl(parsed.syllabusUrl);
+    if (parsed.scheduleNote !== undefined) updates.scheduleNote = parsed.scheduleNote.trim();
+
+    await courseRef.set(updates, { merge: true });
+
+    return NextResponse.json({
+      ok: true,
+      ...(nextJoinCode ? { joinCode: nextJoinCode } : {}),
+    });
   } catch (err) {
     console.error('[api/courses/[courseId] PATCH]', err);
-    return NextResponse.json({ error: 'Failed to update course links.' }, { status: 400 });
+    return NextResponse.json({ error: 'Failed to update course settings.' }, { status: 400 });
   }
 }

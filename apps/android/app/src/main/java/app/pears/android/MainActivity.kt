@@ -581,13 +581,8 @@ fun PearsAndroidApp(
                         FilterChip(
                             selected = captureMode == 0,
                             onClick = { captureMode = 0 },
-                            label = { Text(if (isJa) "教材を追加" else "Add Material") }
-                        )
-                        FilterChip(
-                            selected = false,
-                            onClick = { pdfPickerLauncher.launch(arrayOf("application/pdf", "text/plain", "text/markdown")) },
                             leadingIcon = { Icon(Icons.Rounded.Description, null, modifier = Modifier.size(16.dp)) },
-                            label = { Text(if (isJa) "PDFを自分向けに変換" else "Adapt PDF / Slides") }
+                            label = { Text(if (isJa) "PDF・スライド・YouTube変換" else "Adapt PDF / Slides / YT") }
                         )
                         FilterChip(
                             selected = false,
@@ -596,13 +591,13 @@ fun PearsAndroidApp(
                                 selectedTab = 1
                             },
                             leadingIcon = { Icon(Icons.Rounded.EditNote, null, modifier = Modifier.size(16.dp)) },
-                            label = { Text(if (isJa) "証明つきで書く" else "Write with Provenance") }
+                            label = { Text(if (isJa) "作成証明つきドキュメント" else "Write Doc with Provenance") }
                         )
                         FilterChip(
                             selected = captureMode == 1,
                             onClick = { captureMode = 1 },
                             leadingIcon = { Icon(Icons.Rounded.Mic, null, modifier = Modifier.size(16.dp)) },
-                            label = { Text(if (isJa) "講義を録音" else "Record Live") }
+                            label = { Text(if (isJa) "ライブ講義を録音" else "Record Live Lecture") }
                         )
                     }
 
@@ -626,6 +621,19 @@ fun PearsAndroidApp(
                                 )
                             }
                         )
+                        OutlinedButton(
+                            onClick = { pdfPickerLauncher.launch(arrayOf("application/pdf", "text/plain", "text/markdown")) },
+                            border = BorderStroke(1.dp, sensoryTheme.border),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Description, null, modifier = Modifier.size(16.dp), tint = sensoryTheme.ink)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                if (isJa) "PDF・スライドファイルを選択" else "Upload PDF / Lecture Slides",
+                                color = sensoryTheme.ink
+                            )
+                        }
                         Button(
                             onClick = {
                                 if (inputMaterial.isNotBlank()) {

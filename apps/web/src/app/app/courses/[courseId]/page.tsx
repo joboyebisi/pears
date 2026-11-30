@@ -31,6 +31,11 @@ import {
   Code2,
   Download,
   Settings2,
+  Users,
+  Globe,
+  RefreshCw,
+  UserCheck,
+  UserX,
 } from 'lucide-react';
 import {
   estimateTokenCount,
@@ -40,7 +45,9 @@ import {
   type CohortAdaptedBrief,
   type CohortPassportInsights,
   type Course,
+  type CourseAccessMode,
   type CourseAssignment,
+  type CourseMember,
   type CourseQuestion,
   type CourseTopic,
   type LmsPlatform,
@@ -73,6 +80,7 @@ import { ADJUSTMENT_META, PASSPORT_FORMAT_OPTIONS } from '@/lib/passport/labels'
 interface CourseDetailPayload {
   course: Course;
   cohortInsights: CohortPassportInsights | null;
+  members?: CourseMember[];
   topics: CourseTopic[];
   questions: CourseQuestion[];
   assignments: CourseAssignment[];
@@ -99,8 +107,11 @@ export default function CourseDetailPage() {
   const [data, setData] = useState<CourseDetailPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<'topics' | 'qa' | 'assignments' | 'insights'>('topics');
+  const [tab, setTab] = useState<'topics' | 'qa' | 'assignments' | 'members' | 'insights'>('topics');
   const [copiedJoin, setCopiedJoin] = useState(false);
+  const [copiedInviteLink, setCopiedInviteLink] = useState(false);
+  const [memberActionUid, setMemberActionUid] = useState<string | null>(null);
+  const [updatingAccess, setUpdatingAccess] = useState(false);
 
   // Lecturer Topic Upload + Cohort Adaptation Agent + Rich Links
   const [topicTitle, setTopicTitle] = useState('');
@@ -299,6 +310,55 @@ export default function CourseDetailPage() {
       }
     } finally {
       setSavingLinks(false);
+    }
+  };
+
+  // --- Lecturer RBAC: Toggle Open/Private Access, Regenerate Memorable Invite Link, Admit/Reject/Remove ---
+  const handleUpdateAccessMode = async (nextMode: CourseAccessMode) => {
+    setUpdatingAccess(true);
+    try {
+      const headers = await getAuthHeaders();
+      if (!headers) return;
+      const res = await fetch(`/api/courses/${encodeURIComponent(courseId)}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ accessMode: nextMode }),
+      });
+      if (res.ok) await loadCourse();
+    } finally {
+      setUpdatingAccess(false);
+    }
+  };
+
+  const handleRegenerateInviteCode = async () => {
+    setUpdatingAccess(true);
+    try {
+      const headers = await getAuthHeaders();
+      if (!headers) return;
+      const res = await fetch(`/api/courses/${encodeURIComponent(courseId)}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ regenerateJoinCode: true }),
+      });
+      if (res.ok) await loadCourse();
+    } finally {
+      setUpdatingAccess(false);
+    }
+  };
+
+  const handleMemberAction = async (studentUid: string, action: 'admit' | 'reject' | 'remove') => {
+    setMemberActionUid(studentUid);
+    try {
+      const headers = await getAuthHeaders();
+      if (!headers) return;
+      const res = await fetch(`/api/courses/${encodeURIComponent(courseId)}/members`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ studentUid, action }),
+      });
+      if (res.ok) await loadCourse();
+    } finally {
+      setMemberActionUid(null);
     }
   };
 
@@ -764,6 +824,29 @@ export default function CourseDetailPage() {
                       <button
                         type="button"
                         onClick={async () => {
+                          const link = `${window.location.origin}/join/${encodeURIComponent(data.course.joinCode)}`;
+                          await navigator.clipboard.writeText(link);
+                          setCopiedInviteLink(true);
+                          setTimeout(() => setCopiedInviteLink(false), 1800);
+                        }}
+                        title={isJa ? 'クリックで参加できる招待リンクをコピー' : 'Copy memorable clickable invite link'}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border pears-border pears-card px-3.5 py-2 text-xs font-medium pears-text hover:border-gray-900"
+                      >
+                        {copiedInviteLink ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            {isJa ? '招待リンクをコピー済' : 'Invite Link Copied'}
+                          </>
+                        ) : (
+                          <>
+                            <Link2 className="h-3.5 w-3.5 pears-text-muted" />
+                            {isJa ? '招待リンクをコピー' : 'Copy Invite Link'}
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
                           await navigator.clipboard.writeText(data.course.joinCode);
                           setCopiedJoin(true);
                           setTimeout(() => setCopiedJoin(false), 1800);
@@ -904,6 +987,13 @@ export default function CourseDetailPage() {
                 },
                 ...(isLecturer
                   ? [
+                      {
+                        id: 'members' as const,
+                        label: isJa
+                          ? `参加管理・RBAC${(data.course.pendingCount || 0) > 0 ? ` (${data.course.pendingCount}件承認待ち)` : ''}`
+                          : `Members & Access${(data.course.pendingCount || 0) > 0 ? ` (${data.course.pendingCount} pending)` : ''}`,
+                        icon: Users,
+                      },
                       {
                         id: 'insights' as const,
                         label: isJa ? 'クラスのパスポート傾向' : 'Cohort Passports',
@@ -2024,7 +2114,248 @@ export default function CourseDetailPage() {
             )}
 
             {/* =============================================================== */}
-            {/* TAB 4 (LECTURER ONLY): AGGREGATED ZERO-PII COHORT PASSPORTS     */}
+            {/* TAB 4 (LECTURER ONLY): RBAC ACCESS, INVITE LINK & MEMBER ADMIT  */}
+            {/* =============================================================== */}
+            {tab === 'members' && isLecturer && (
+              <div className="space-y-6">
+                {/* Shareable Memorable Invite Link + Access Mode Switch */}
+                <div className="rounded-2xl border pears-border pears-card p-5 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-semibold pears-text">
+                        {isJa ? '参加リンク・アクセス権限（RBAC）' : 'Memorable Invite Link & Course Access Governance'}
+                      </h2>
+                      <p className="mt-0.5 text-xs pears-text-muted">
+                        {isJa
+                          ? 'コード入りの覚えやすいリンクを共有できます。非公開（承認制）にすると、学生の参加を1名ずつ承認・却下できます。'
+                          : 'Share the code-embedded link with students. Switch between Open Enrollment and Private RBAC Approval anytime.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={updatingAccess}
+                      onClick={() => void handleRegenerateInviteCode()}
+                      className="inline-flex items-center gap-1.5 rounded-xl border pears-border pears-surface px-3 py-1.5 text-xs font-medium pears-text hover:border-gray-900 disabled:opacity-45"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      {isJa ? 'コード・リンクを再発行' : 'Rotate Code & Link'}
+                    </button>
+                  </div>
+
+                  {/* Memorable Link Box */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border pears-border pears-surface px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider pears-text-muted">
+                        {isJa ? '学生用 クリック参加リンク' : 'Clickable Student Invite URL'}
+                      </p>
+                      <p className="truncate font-mono text-xs font-semibold pears-text">
+                        {typeof window !== 'undefined'
+                          ? `${window.location.origin}/join/${data.course.joinCode}`
+                          : `/join/${data.course.joinCode}`}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const link = `${window.location.origin}/join/${encodeURIComponent(data.course.joinCode)}`;
+                        await navigator.clipboard.writeText(link);
+                        setCopiedInviteLink(true);
+                        setTimeout(() => setCopiedInviteLink(false), 1800);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-gray-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-gray-800"
+                    >
+                      {copiedInviteLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedInviteLink ? (isJa ? 'コピー済' : 'Copied') : isJa ? 'リンクをコピー' : 'Copy Link'}
+                    </button>
+                  </div>
+
+                  {/* Open vs Private Access Toggle */}
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      disabled={updatingAccess}
+                      onClick={() => void handleUpdateAccessMode('open')}
+                      className={`flex items-center gap-2.5 rounded-xl border p-3.5 text-left text-xs transition-colors ${
+                        data.course.accessMode !== 'private'
+                          ? 'border-gray-900 bg-gray-900 text-white'
+                          : 'pears-border pears-surface pears-text-body hover:border-gray-400'
+                      }`}
+                    >
+                      <Globe className="h-4 w-4 flex-shrink-0" />
+                      <span>
+                        <strong className="block">{isJa ? 'オープン参加' : 'Open Enrollment'}</strong>
+                        <span className={`text-[11px] ${data.course.accessMode !== 'private' ? 'text-gray-200' : 'pears-text-muted'}`}>
+                          {isJa ? 'リンク・コードを持つ学生が即座に参加できます' : 'Students with the link/code join immediately'}
+                        </span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updatingAccess}
+                      onClick={() => void handleUpdateAccessMode('private')}
+                      className={`flex items-center gap-2.5 rounded-xl border p-3.5 text-left text-xs transition-colors ${
+                        data.course.accessMode === 'private'
+                          ? 'border-gray-900 bg-gray-900 text-white'
+                          : 'pears-border pears-surface pears-text-body hover:border-gray-400'
+                      }`}
+                    >
+                      <Lock className="h-4 w-4 flex-shrink-0" />
+                      <span>
+                        <strong className="block">{isJa ? '非公開・承認制 (RBAC)' : 'Private · Lecturer Approval'}</strong>
+                        <span className={`text-[11px] ${data.course.accessMode === 'private' ? 'text-gray-200' : 'pears-text-muted'}`}>
+                          {isJa ? '参加リクエストを教員が承認するまで教材はロックされます' : 'Materials stay locked until you admit each student'}
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Pending Requests + Admitted Roster */}
+                {(() => {
+                  const members = data.members || [];
+                  const pending = members.filter((m) => m.status === 'pending');
+                  const admitted = members.filter((m) => m.status === 'admitted');
+                  const rejected = members.filter((m) => m.status === 'rejected');
+
+                  return (
+                    <div className="space-y-4">
+                      {/* Pending Join Requests */}
+                      <div className="rounded-2xl border pears-border pears-card p-5 space-y-3">
+                        <h3 className="text-sm font-semibold pears-text">
+                          {isJa
+                            ? `参加リクエスト（承認待ち：${pending.length}名）`
+                            : `Pending Join Requests (${pending.length})`}
+                        </h3>
+                        {pending.length === 0 ? (
+                          <p className="text-xs pears-text-muted">
+                            {isJa
+                              ? '現在承認待ちの学生はいません。'
+                              : 'No pending requests right now.'}
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {pending.map((m) => (
+                              <div
+                                key={m.uid}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/50 px-4 py-3 text-xs"
+                              >
+                                <div>
+                                  <p className="font-semibold pears-text">{m.displayName}</p>
+                                  <p className="text-[11px] pears-text-muted">
+                                    {m.sharePassport
+                                      ? isJa
+                                        ? 'パスポート匿名共有あり'
+                                        : 'Zero-diagnosis passport opt-in'
+                                      : isJa
+                                        ? 'パスポート非共有'
+                                        : 'Passport private'}
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={memberActionUid === m.uid}
+                                    onClick={() => void handleMemberAction(m.uid, 'admit')}
+                                    className="inline-flex items-center gap-1 rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800 disabled:opacity-45"
+                                  >
+                                    <UserCheck className="h-3.5 w-3.5" />
+                                    {isJa ? '承認する' : 'Admit'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={memberActionUid === m.uid}
+                                    onClick={() => void handleMemberAction(m.uid, 'reject')}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-45"
+                                  >
+                                    <UserX className="h-3.5 w-3.5" />
+                                    {isJa ? '却下' : 'Reject'}
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Admitted Students */}
+                      <div className="rounded-2xl border pears-border pears-card p-5 space-y-3">
+                        <h3 className="text-sm font-semibold pears-text">
+                          {isJa
+                            ? `履修中の学生（${admitted.length}名）`
+                            : `Admitted Students (${admitted.length})`}
+                        </h3>
+                        {admitted.length === 0 ? (
+                          <p className="text-xs pears-text-muted">
+                            {isJa
+                              ? '上の招待リンクを共有すると学生がここに表示されます。'
+                              : 'Share your memorable invite link above to enroll students.'}
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {admitted.map((m) => (
+                              <div
+                                key={m.uid}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border pears-border pears-surface px-4 py-3 text-xs"
+                              >
+                                <div>
+                                  <p className="font-semibold pears-text">{m.displayName}</p>
+                                  <p className="text-[11px] pears-text-muted">
+                                    {m.sharePassport
+                                      ? isJa
+                                        ? 'パスポート共有中'
+                                        : 'Passport shared'
+                                      : isJa
+                                        ? 'パスポート非共有'
+                                        : 'Passport private'}{' '}
+                                    · {new Date(m.joinedAt).toLocaleDateString()}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  disabled={memberActionUid === m.uid}
+                                  onClick={() => void handleMemberAction(m.uid, 'remove')}
+                                  className="rounded-lg border pears-border pears-card px-3 py-1 text-[11px] font-medium pears-text-muted hover:border-rose-300 hover:text-rose-700 disabled:opacity-45"
+                                >
+                                  {isJa ? '退出させる' : 'Remove'}
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Rejected Requests (Re-Admittable Anytime) */}
+                      {rejected.length > 0 && (
+                        <div className="rounded-2xl border pears-border pears-surface p-4 space-y-2">
+                          <h4 className="text-xs font-semibold pears-text-muted">
+                            {isJa ? `却下済み (${rejected.length})` : `Rejected Requests (${rejected.length})`}
+                          </h4>
+                          {rejected.map((m) => (
+                            <div
+                              key={m.uid}
+                              className="flex items-center justify-between rounded-lg border pears-border pears-card px-3 py-2 text-xs"
+                            >
+                              <span className="pears-text-muted">{m.displayName}</span>
+                              <button
+                                type="button"
+                                disabled={memberActionUid === m.uid}
+                                onClick={() => void handleMemberAction(m.uid, 'admit')}
+                                className="rounded-md border pears-border px-2.5 py-1 text-[11px] font-medium pears-text hover:border-gray-900"
+                              >
+                                {isJa ? '承認に変更' : 'Admit'}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+
+            {/* =============================================================== */}
+            {/* TAB 5 (LECTURER ONLY): AGGREGATED ZERO-PII COHORT PASSPORTS     */}
             {/* =============================================================== */}
             {tab === 'insights' && isLecturer && data.cohortInsights && (
               <div className="space-y-6">

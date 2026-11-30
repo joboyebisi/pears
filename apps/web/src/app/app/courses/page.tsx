@@ -14,8 +14,17 @@ import {
   Check,
   Video,
   Link2,
+  Lock,
+  Globe,
+  Clock,
 } from 'lucide-react';
-import type { Course, LmsPlatform, MeetingPlatform, UserRole } from '@pears/shared';
+import type {
+  Course,
+  CourseAccessMode,
+  LmsPlatform,
+  MeetingPlatform,
+  UserRole,
+} from '@pears/shared';
 import { Navbar } from '@/components/Navbar';
 import { AuthModal } from '@/components/AuthModal';
 import { useAuth } from '@/lib/firebase/auth-context';
@@ -41,6 +50,7 @@ export default function CoursesHubPage() {
   const [title, setTitle] = useState('');
   const [institution, setInstitution] = useState('');
   const [teachingLanguage, setTeachingLanguage] = useState<'en' | 'ja'>(isJa ? 'ja' : 'en');
+  const [accessMode, setAccessMode] = useState<CourseAccessMode>('open');
   const [meetingPlatform, setMeetingPlatform] = useState<MeetingPlatform>('zoom');
   const [meetingUrl, setMeetingUrl] = useState('');
   const [lmsPlatform, setLmsPlatform] = useState<LmsPlatform>('canvas');
@@ -50,6 +60,7 @@ export default function CoursesHubPage() {
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState('');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState<string | null>(null);
 
   const loadCourses = useCallback(async () => {
     const headers = await getAuthHeaders();
@@ -91,6 +102,7 @@ export default function CoursesHubPage() {
           title: title.trim(),
           institution: institution.trim(),
           teachingLanguage,
+          accessMode,
           meetingPlatform: meetingUrl.trim() ? meetingPlatform : undefined,
           meetingUrl: meetingUrl.trim() || undefined,
           lmsPlatform: lmsUrl.trim() ? lmsPlatform : undefined,
@@ -128,13 +140,21 @@ export default function CoursesHubPage() {
         headers,
         body: JSON.stringify({ joinCode: joinCode.trim(), sharePassport }),
       });
-      const data = (await res.json()) as { error?: string; title?: string };
+      const data = (await res.json()) as {
+        error?: string;
+        title?: string;
+        status?: 'admitted' | 'pending';
+      };
       if (!res.ok) throw new Error(data.error || 'Could not join course.');
       setJoinCode('');
       setJoinMessage(
-        isJa
-          ? `「${data.title}」に参加しました。`
-          : `Joined "${data.title}" successfully.`
+        data.status === 'pending'
+          ? isJa
+            ? `「${data.title}」へ参加リクエストを送信しました（教員の承認待ち）。`
+            : `Join request sent to "${data.title}" — waiting for lecturer approval.`
+          : isJa
+            ? `「${data.title}」に参加しました。`
+            : `Joined "${data.title}" successfully.`
       );
       await loadCourses();
     } catch (err) {
@@ -148,6 +168,13 @@ export default function CoursesHubPage() {
     await navigator.clipboard.writeText(jc);
     setCopiedCode(jc);
     setTimeout(() => setCopiedCode(null), 1800);
+  };
+
+  const copyInviteLink = async (jc: string) => {
+    const link = `${window.location.origin}/join/${encodeURIComponent(jc)}`;
+    await navigator.clipboard.writeText(link);
+    setCopiedLink(jc);
+    setTimeout(() => setCopiedLink(null), 1800);
   };
 
   return (
@@ -266,6 +293,48 @@ export default function CoursesHubPage() {
                     <option value="en">Taught in English</option>
                     <option value="ja">日本語で開講 (Japanese)</option>
                   </select>
+                </div>
+
+                {/* Access Governance: Open vs Private (Lecturer Approval) */}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setAccessMode('open')}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors ${
+                      accessMode === 'open'
+                        ? 'border-gray-900 bg-gray-900 text-white'
+                        : 'pears-border pears-surface pears-text-body hover:border-gray-400'
+                    }`}
+                  >
+                    <Globe className="h-4 w-4 flex-shrink-0" />
+                    <span>
+                      <strong className="block">
+                        {isJa ? 'オープン参加（リンク・コードで即参加）' : 'Open Access (Instant Join via Link/Code)'}
+                      </strong>
+                      <span className={`text-[11px] ${accessMode === 'open' ? 'text-gray-200' : 'pears-text-muted'}`}>
+                        {isJa ? '招待リンクを受け取った学生がすぐに入室できます' : 'Students join immediately using the memorable invite link'}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAccessMode('private')}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors ${
+                      accessMode === 'private'
+                        ? 'border-gray-900 bg-gray-900 text-white'
+                        : 'pears-border pears-surface pears-text-body hover:border-gray-400'
+                    }`}
+                  >
+                    <Lock className="h-4 w-4 flex-shrink-0" />
+                    <span>
+                      <strong className="block">
+                        {isJa ? '非公開・承認制（教員が承認/却下）' : 'Private RBAC (Lecturer Admits / Rejects)'}
+                      </strong>
+                      <span className={`text-[11px] ${accessMode === 'private' ? 'text-gray-200' : 'pears-text-muted'}`}>
+                        {isJa ? '学生の参加リクエストを確認して承認・却下できます' : 'Students request access via link; you admit or reject each'}
+                      </span>
+                    </span>
+                  </button>
                 </div>
 
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -391,7 +460,11 @@ export default function CoursesHubPage() {
                       required
                       value={joinCode}
                       onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                      placeholder={isJa ? '6桁の参加コード（例：PEAR42）' : '6-character join code (e.g. PEAR42)'}
+                      placeholder={
+                        isJa
+                          ? '参加コード（例：COMP204-K7M9）または招待URL末尾'
+                          : 'Memorable invite code (e.g. COMP204-K7M9)'
+                      }
                       className="w-full rounded-xl border pears-border pears-bg py-2 pl-9 pr-3 font-mono text-xs uppercase pears-text focus:border-gray-900 focus:outline-none"
                     />
                   </div>
@@ -468,8 +541,24 @@ export default function CoursesHubPage() {
                           {course.code}
                         </span>
                         <div className="flex items-center gap-1.5">
-                          <span className="rounded-full border pears-border pears-surface px-2 py-0.5 text-[10px] font-medium pears-text-muted">
-                            {course.teachingLanguage === 'ja' ? '日本語' : 'English'}
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              course.accessMode === 'private'
+                                ? 'bg-amber-50 text-amber-800'
+                                : 'border pears-border pears-surface pears-text-muted'
+                            }`}
+                          >
+                            {course.accessMode === 'private' ? (
+                              <>
+                                <Lock className="h-2.5 w-2.5" />
+                                {isJa ? '承認制' : 'Private'}
+                              </>
+                            ) : (
+                              <>
+                                <Globe className="h-2.5 w-2.5" />
+                                {isJa ? 'オープン' : 'Open'}
+                              </>
+                            )}
                           </span>
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
@@ -517,25 +606,49 @@ export default function CoursesHubPage() {
                       </div>
                     </div>
 
-                    <div className="mt-5 flex items-center justify-between border-t pears-border pt-3.5">
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t pears-border pt-3.5">
                       {course.myRole === 'lecturer' ? (
-                        <button
-                          type="button"
-                          onClick={() => void copyCode(course.joinCode)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border pears-border pears-surface px-2.5 py-1 font-mono text-[11px] font-semibold pears-text hover:border-gray-400"
-                        >
-                          {copiedCode === course.joinCode ? (
-                            <>
-                              <Check className="h-3 w-3 text-emerald-600" />
-                              {isJa ? 'コピー済' : 'Copied'}
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3 w-3" />
-                              {course.joinCode}
-                            </>
-                          )}
-                        </button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void copyCode(course.joinCode)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border pears-border pears-surface px-2.5 py-1 font-mono text-[11px] font-semibold pears-text hover:border-gray-900"
+                          >
+                            {copiedCode === course.joinCode ? (
+                              <>
+                                <Check className="h-3 w-3 text-emerald-600" />
+                                {isJa ? 'コピー済' : 'Copied'}
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" />
+                                {course.joinCode}
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void copyInviteLink(course.joinCode)}
+                            className="inline-flex items-center gap-1 rounded-lg border pears-border pears-card px-2.5 py-1 text-[11px] font-medium pears-text hover:border-gray-900"
+                          >
+                            {copiedLink === course.joinCode ? (
+                              <>
+                                <Check className="h-3 w-3 text-emerald-600" />
+                                {isJa ? 'リンクコピー済' : 'Link Copied'}
+                              </>
+                            ) : (
+                              <>
+                                <Link2 className="h-3 w-3" />
+                                {isJa ? '招待リンク' : 'Copy Link'}
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      ) : course.myEnrollmentStatus === 'pending' ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
+                          <Clock className="h-3 w-3" />
+                          {isJa ? '教員の承認待ち' : 'Pending Approval'}
+                        </span>
                       ) : (
                         <span className="text-[11px] pears-text-muted">
                           {course.myPassportShared
@@ -548,13 +661,23 @@ export default function CoursesHubPage() {
                         </span>
                       )}
 
-                      <Link
-                        href={`/app/courses/${encodeURIComponent(course.id)}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-gray-800"
-                      >
-                        {isJa ? 'コースを開く' : 'Open Course'}{' '}
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
+                      {course.myRole !== 'lecturer' && course.myEnrollmentStatus === 'pending' ? (
+                        <span className="text-[11px] pears-text-muted">
+                          {isJa ? '承認後に開けます' : 'Unlocks on admission'}
+                        </span>
+                      ) : (
+                        <Link
+                          href={`/app/courses/${encodeURIComponent(course.id)}`}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-gray-800"
+                        >
+                          {course.myRole === 'lecturer' && (course.pendingCount || 0) > 0
+                            ? `${isJa ? 'コースを開く' : 'Open'} (${course.pendingCount} ${isJa ? '承認待ち' : 'pending'})`
+                            : isJa
+                              ? 'コースを開く'
+                              : 'Open Course'}{' '}
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      )}
                     </div>
                   </div>
                 ))}

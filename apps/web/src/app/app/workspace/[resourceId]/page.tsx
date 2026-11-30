@@ -169,9 +169,11 @@ export default function WorkspacePage() {
       if (existing) {
         setSession(existing);
         const wantDoc = searchParams.get('panel') === 'doc';
+        const wantLockNoAi = searchParams.get('lockNoAi') === '1';
         if (wantDoc) {
           setRightMode('doc');
           setRightOpen(true);
+          if (wantLockNoAi) setIndependentDocLocked(true);
           if (!existing.content.trim()) {
             setLayoutMode('output_full');
           } else {

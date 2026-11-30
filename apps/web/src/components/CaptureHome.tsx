@@ -11,9 +11,9 @@ import {
   Cloud,
   BookMarked,
   Clock,
-  FileText,
   FileUp,
   PenLine,
+  Lock,
 } from 'lucide-react';
 import { estimateTokenCount, type LocalNote, type SourceType } from '@pears/shared';
 import { Navbar } from '@/components/Navbar';
@@ -32,16 +32,22 @@ import { useAuth } from '@/lib/firebase/auth-context';
 import { useAccessibility } from '@/lib/accessibility/theme-context';
 import { parsePdfFile } from '@/lib/ingest/pdf-client';
 
+type HomeMainTab = 'adapt' | 'write' | 'record';
+
 function CaptureHomeInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const { copy, locale } = useAccessibility();
   const isJa = locale === 'ja';
-  const initialTab = searchParams.get('tab') === 'record' ? 'record' : 'capture';
+  const paramTab = searchParams.get('tab');
+  const initialTab: HomeMainTab =
+    paramTab === 'record' ? 'record' : paramTab === 'write' ? 'write' : 'adapt';
 
-  const [activeTab, setActiveTab] = useState<'capture' | 'record'>(initialTab);
+  const [activeTab, setActiveTab] = useState<HomeMainTab>(initialTab);
   const [inputValue, setInputValue] = useState('');
+  const [docTitleDraft, setDocTitleDraft] = useState('');
+  const [docNoAiDefault, setDocNoAiDefault] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [statusLabel, setStatusLabel] = useState('');
   const [error, setError] = useState('');
@@ -135,15 +141,18 @@ function CaptureHomeInner() {
     router.push(`/app/workspace/${encodeURIComponent(id)}${qs}`);
   };
 
-  const handleOpenWritingStudio = async () => {
+  const handleOpenWritingStudio = async (e: React.FormEvent) => {
+    e.preventDefault();
     setSubmitting(true);
     setStatusLabel(isJa ? 'ドキュメントスタジオを起動中…' : 'Opening calm writing studio…');
     try {
       await openMaterialInWorkspace({
-        title: isJa ? '新しいレポート・課題ドキュメント' : 'New Study Document',
+        title:
+          docTitleDraft.trim() ||
+          (isJa ? '新しいレポート・課題ドキュメント' : 'New Study Document'),
         sourceType: 'text',
         content: '',
-        queryString: 'panel=doc',
+        queryString: docNoAiDefault ? 'panel=doc&lockNoAi=1' : 'panel=doc',
       });
     } catch {
       setSubmitting(false);
@@ -248,11 +257,35 @@ function CaptureHomeInner() {
     }
   };
 
+  const mainTabs: Array<{
+    id: HomeMainTab;
+    label: string;
+    icon: typeof FileUp;
+  }> = [
+    {
+      id: 'adapt',
+      label: isJa
+        ? 'PDF・スライド・YouTubeを変換'
+        : 'Adapt a PDF / Lecture Slides / YT Video',
+      icon: FileUp,
+    },
+    {
+      id: 'write',
+      label: isJa ? '作成証明つきドキュメント' : 'Write Doc with Provenance',
+      icon: PenLine,
+    },
+    {
+      id: 'record',
+      label: isJa ? 'ライブ講義を録音' : 'Record Live Lecture',
+      icon: Mic,
+    },
+  ];
+
   return (
     <div className="flex min-h-screen flex-col pears-bg pears-text">
       <Navbar />
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 pb-16 pt-24 sm:px-6">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 pb-16 pt-24 sm:px-6">
         <div className="mb-8 flex flex-col items-center text-center">
           <div className="mb-5 inline-flex items-center gap-1.5 rounded-full border pears-border pears-card px-3 py-1 text-[11px] font-medium pears-text-muted shadow-xs">
             {nanoStatus === 'available' ? (
@@ -276,39 +309,40 @@ function CaptureHomeInner() {
           </p>
         </div>
 
-        {/* Minimal 2-Mode Switcher */}
+        {/* Clean 3 Core Main Tabs */}
         <div className="mb-5 flex justify-center">
-          <div className="inline-flex rounded-xl border pears-border pears-surface p-1">
-            <button
-              type="button"
-              onClick={() => setActiveTab('capture')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-medium transition-all ${
-                activeTab === 'capture'
-                  ? 'bg-gray-900 text-white shadow-xs'
-                  : 'pears-text-muted hover:opacity-100'
-              }`}
-            >
-              <FileText className="h-3.5 w-3.5" />
-              {copy.home.tabCapture}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('record')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-medium transition-all ${
-                activeTab === 'record'
-                  ? 'bg-gray-900 text-white shadow-xs'
-                  : 'pears-text-muted hover:opacity-100'
-              }`}
-            >
-              <Mic className="h-3.5 w-3.5" />
-              {copy.home.tabRecord}
-            </button>
+          <div
+            role="tablist"
+            aria-label={isJa ? '学習モード選択' : 'Primary study modes'}
+            className="grid w-full grid-cols-1 gap-1.5 rounded-2xl border pears-border pears-surface p-1.5 sm:grid-cols-3"
+          >
+            {mainTabs.map((t) => {
+              const Icon = t.icon;
+              const active = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(t.id)}
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-center text-xs font-semibold transition-all sm:text-sm ${
+                    active
+                      ? 'bg-gray-900 text-white shadow-xs'
+                      : 'pears-text-body hover:pears-card hover:pears-text'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 flex-shrink-0" />
+                  <span className="leading-tight">{t.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Single Clean Capture Surface */}
-        <div className="rounded-2xl border pears-border pears-card p-4 shadow-sm sm:p-5">
-          {activeTab === 'capture' ? (
+        {/* Single Clean Workspace Surface */}
+        <div className="rounded-2xl border pears-border pears-card p-5 shadow-sm sm:p-6">
+          {activeTab === 'adapt' ? (
             <form onSubmit={handleCaptureSubmit} className="space-y-3">
               <textarea
                 rows={4}
@@ -329,10 +363,16 @@ function CaptureHomeInner() {
                 <p className="px-1 text-xs font-medium pears-text-muted">{statusLabel}</p>
               )}
 
-              <div className="flex items-center justify-between border-t pears-border pt-3">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border pears-border pears-surface px-3 py-1.5 text-xs font-medium pears-text-body transition-colors hover:border-gray-300">
-                  <Paperclip className="h-3.5 w-3.5" />
-                  <span>{submitting ? copy.home.readingFile : copy.home.uploadFile}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t pears-border pt-3.5">
+                <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border-2 pears-border pears-surface px-4 py-2 text-sm font-medium pears-text transition-colors hover:border-gray-900">
+                  <Paperclip className="h-4 w-4" />
+                  <span>
+                    {submitting
+                      ? copy.home.readingFile
+                      : isJa
+                        ? 'PDF・スライドを選択'
+                        : 'Upload PDF / Slides'}
+                  </span>
                   <input
                     type="file"
                     accept=".pdf,.txt,.md,.csv,video/*,audio/*,image/*"
@@ -345,10 +385,68 @@ function CaptureHomeInner() {
                 <button
                   type="submit"
                   disabled={submitting || !inputValue.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-4 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-gray-900 px-5 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {submitting ? statusLabel || copy.home.opening : copy.home.start}
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </form>
+          ) : activeTab === 'write' ? (
+            <form onSubmit={handleOpenWritingStudio} className="space-y-4">
+              <div>
+                <h2 className="text-base font-semibold pears-text">
+                  {isJa
+                    ? '静かなドキュメントスタジオ（作成プロセス証明つき）'
+                    : 'Calm Open-Source Writing Studio with Authorship Provenance'}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed pears-text-muted">
+                  {isJa
+                    ? 'レポート・実験ノート・課題を落ち着いて執筆し、Pears未導入の教員にも共有できる閲覧専用の検証リンクやWord/PDF証明書を発行できます。'
+                    : 'Write essays, lab reports, or notes in a distraction-free editor and share a verifiable provenance link (revision replay, typed ratio, 0-AI proof) with any lecturer — even if they are not on Pears.'}
+                </p>
+              </div>
+
+              <input
+                type="text"
+                value={docTitleDraft}
+                onChange={(e) => setDocTitleDraft(e.target.value)}
+                placeholder={
+                  isJa
+                    ? 'ドキュメントのタイトル（例：第4回 実験レポート）'
+                    : 'Document title (e.g. Week 4 Lab Report or Essay Draft)'
+                }
+                className="w-full rounded-xl border pears-border pears-bg px-3.5 py-2.5 text-sm pears-text focus:border-gray-900 focus:outline-none"
+              />
+
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border pears-border pears-surface px-3.5 py-2.5 text-xs pears-text-body">
+                <input
+                  type="checkbox"
+                  checked={docNoAiDefault}
+                  onChange={(e) => setDocNoAiDefault(e.target.checked)}
+                  className="h-4 w-4 accent-gray-900"
+                />
+                <Lock className="h-3.5 w-3.5 flex-shrink-0 text-emerald-700" />
+                <span>
+                  {isJa
+                    ? '独立作成モード（生成AIオフ・感覚配慮は有効）で開始してAI不使用を証明する'
+                    : 'Start in Independent Mode (Generative AI locked off · Sensory aids stay active)'}
+                </span>
+              </label>
+
+              <div className="flex justify-end border-t pears-border pt-3">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-gray-900 px-5 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-45"
+                >
+                  <PenLine className="h-4 w-4" />
+                  {submitting
+                    ? statusLabel
+                    : isJa
+                      ? 'ドキュメントスタジオを開く'
+                      : 'Open Writing & Provenance Studio'}
+                  <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
             </form>
@@ -357,52 +455,6 @@ function CaptureHomeInner() {
               onSaved={(note) => setRecentNotes((prev) => [note, ...prev].slice(0, 4))}
             />
           )}
-        </div>
-
-        {/* Quick-Start Prompt Chips (Self-Service PDF Adaptation & Calm Writing with Provenance) */}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          <label className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border pears-border pears-card px-4 py-2 text-sm font-medium pears-text-body shadow-2xs transition-colors hover:border-gray-900 hover:pears-text">
-            <FileUp className="h-4 w-4 pears-text-muted" />
-            <span>
-              {isJa ? '講義PDFを自分の形式に変換' : 'Adapt a PDF / Lecture Slides'}
-            </span>
-            <input
-              type="file"
-              accept=".pdf"
-              disabled={submitting}
-              onChange={handleFileUpload}
-              className="hidden"
-            />
-          </label>
-
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => void handleOpenWritingStudio()}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border pears-border pears-card px-4 py-2 text-sm font-medium pears-text-body shadow-2xs transition-colors hover:border-gray-900 hover:pears-text disabled:opacity-45"
-          >
-            <PenLine className="h-4 w-4 pears-text-muted" />
-            <span>
-              {isJa ? '作成証明つきドキュメントを書く' : 'Write Doc with Provenance'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab((t) => (t === 'record' ? 'capture' : 'record'))}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border pears-border pears-surface px-4 py-2 text-sm font-medium pears-text-body transition-colors hover:border-gray-900 hover:pears-text"
-          >
-            <Mic className="h-4 w-4 pears-text-muted" />
-            <span>
-              {activeTab === 'record'
-                ? isJa
-                  ? '教材入力に戻る'
-                  : 'Back to Material Input'
-                : isJa
-                  ? 'ライブ講義を録音'
-                  : 'Record Live Lecture'}
-            </span>
-          </button>
         </div>
 
         {/* Recent Notes — Only shown when notes exist */}

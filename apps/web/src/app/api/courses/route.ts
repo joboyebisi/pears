@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { getAdminDb, verifyRequestUser } from '@/lib/firebase/admin';
+import { generateMemorableJoinCode } from '@/lib/courses/invite-code';
 
 const CreateCourseSchema = z.object({
   code: z.string().min(2).max(24),
@@ -9,6 +10,7 @@ const CreateCourseSchema = z.object({
   term: z.string().max(40).default('2026–2027'),
   institution: z.string().max(120).default(''),
   teachingLanguage: z.enum(['en', 'ja']).default('en'),
+  accessMode: z.enum(['open', 'private']).default('open'),
   meetingPlatform: z.enum(['zoom', 'teams', 'meet', 'other']).optional(),
   meetingUrl: z.string().max(1000).optional(),
   lmsPlatform: z.enum(['canvas', 'moodle', 'google_classroom', 'blackboard', 'other']).optional(),
@@ -25,29 +27,18 @@ function sanitizeHttpUrl(raw?: string): string | undefined {
   return undefined;
 }
 
-function generateJoinCode(): string {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code = '';
-  for (let i = 0; i < 6; i++) {
-    code += alphabet[Math.floor(Math.random() * alphabet.length)];
-  }
-  return code;
-}
-
 export async function GET(req: Request) {
   const user = await verifyRequestUser(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
     const db = getAdminDb();
-    // 1. Courses taught by this user
     const taughtSnap = await db
       .collection('courses')
       .where('lecturerUid', '==', user.uid)
       .limit(40)
       .get();
 
-    // 2. Courses enrolled by this user (tracked on users/{uid}/courseLinks/{courseId})
     const linkSnap = await db
       .collection('users')
       .doc(user.uid)
@@ -66,6 +57,7 @@ export async function GET(req: Request) {
         term: d.term || '2026–2027',
         institution: d.institution || '',
         teachingLanguage: d.teachingLanguage === 'ja' ? 'ja' : 'en',
+        accessMode: d.accessMode === 'private' ? 'private' : 'open',
         meetingPlatform: d.meetingPlatform || undefined,
         meetingUrl: d.meetingUrl || undefined,
         lmsPlatform: d.lmsPlatform || undefined,
@@ -77,7 +69,9 @@ export async function GET(req: Request) {
         lecturerName: d.lecturerName || 'Lecturer',
         studentCount: d.studentCount || 0,
         sharedPassportCount: d.sharedPassportCount || 0,
+        pendingCount: d.pendingCount || 0,
         myRole: 'lecturer',
+        myEnrollmentStatus: 'admitted',
         myPassportShared: false,
         createdAt: d.createdAt?.toDate?.()?.toISOString?.() || new Date().toISOString(),
         updatedAt: d.updatedAt?.toDate?.()?.toISOString?.() || new Date().toISOString(),
@@ -97,6 +91,7 @@ export async function GET(req: Request) {
         term: d.term || '2026–2027',
         institution: d.institution || '',
         teachingLanguage: d.teachingLanguage === 'ja' ? 'ja' : 'en',
+        accessMode: d.accessMode === 'private' ? 'private' : 'open',
         meetingPlatform: d.meetingPlatform || undefined,
         meetingUrl: d.meetingUrl || undefined,
         lmsPlatform: d.lmsPlatform || undefined,
@@ -109,6 +104,8 @@ export async function GET(req: Request) {
         studentCount: d.studentCount || 0,
         sharedPassportCount: d.sharedPassportCount || 0,
         myRole: 'student',
+        myEnrollmentStatus:
+          ld.status === 'pending' || ld.status === 'rejected' ? ld.status : 'admitted',
         myPassportShared: Boolean(ld.sharePassport),
         createdAt: d.createdAt?.toDate?.()?.toISOString?.() || new Date().toISOString(),
         updatedAt: d.updatedAt?.toDate?.()?.toISOString?.() || new Date().toISOString(),
@@ -133,7 +130,6 @@ export async function POST(req: Request) {
 
   try {
     const db = getAdminDb();
-    // Enforce RBAC: only users with role === 'lecturer' may create courses
     const userDoc = await db.collection('users').doc(user.uid).get();
     if (userDoc.data()?.role !== 'lecturer') {
       return NextResponse.json(
@@ -144,18 +140,20 @@ export async function POST(req: Request) {
 
     const parsed = CreateCourseSchema.parse(await req.json());
     const id = `crs_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-    const joinCode = generateJoinCode();
+    const normalizedCode = parsed.code.trim().toUpperCase();
+    const joinCode = generateMemorableJoinCode(normalizedCode);
 
     const safeMeetingUrl = sanitizeHttpUrl(parsed.meetingUrl);
     const safeLmsUrl = sanitizeHttpUrl(parsed.lmsUrl);
     const safeSyllabusUrl = sanitizeHttpUrl(parsed.syllabusUrl);
 
     const record = {
-      code: parsed.code.trim().toUpperCase(),
+      code: normalizedCode,
       title: parsed.title.trim(),
       term: parsed.term.trim() || '2026–2027',
       institution: parsed.institution.trim(),
       teachingLanguage: parsed.teachingLanguage,
+      accessMode: parsed.accessMode,
       ...(parsed.meetingPlatform ? { meetingPlatform: parsed.meetingPlatform } : {}),
       ...(safeMeetingUrl ? { meetingUrl: safeMeetingUrl } : {}),
       ...(parsed.lmsPlatform ? { lmsPlatform: parsed.lmsPlatform } : {}),
@@ -167,6 +165,7 @@ export async function POST(req: Request) {
       lecturerName: user.name || user.email?.split('@')[0] || 'Lecturer',
       studentCount: 0,
       sharedPassportCount: 0,
+      pendingCount: 0,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     };
@@ -179,6 +178,7 @@ export async function POST(req: Request) {
         id,
         ...record,
         myRole: 'lecturer',
+        myEnrollmentStatus: 'admitted',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       },

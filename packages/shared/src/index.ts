@@ -211,6 +211,20 @@ export type MeetingPlatform = (typeof MEETING_PLATFORMS)[number];
 export const LMS_PLATFORMS = ['canvas', 'moodle', 'google_classroom', 'blackboard', 'other'] as const;
 export type LmsPlatform = (typeof LMS_PLATFORMS)[number];
 
+export const COURSE_ACCESS_MODES = ['open', 'private'] as const;
+export type CourseAccessMode = (typeof COURSE_ACCESS_MODES)[number];
+
+export const ENROLLMENT_STATUSES = ['admitted', 'pending', 'rejected'] as const;
+export type EnrollmentStatus = (typeof ENROLLMENT_STATUSES)[number];
+
+export interface CourseMember {
+  uid: string;
+  displayName: string;
+  status: EnrollmentStatus;
+  sharePassport: boolean;
+  joinedAt: string;
+}
+
 export const CourseSchema = z.object({
   id: z.string(),
   code: z.string().min(2).max(24),
@@ -218,18 +232,21 @@ export const CourseSchema = z.object({
   term: z.string().max(40).default('2026–2027'),
   institution: z.string().max(120).default(''),
   teachingLanguage: z.enum(['en', 'ja']).default('en'),
+  accessMode: z.enum(COURSE_ACCESS_MODES).default('open'),
   meetingPlatform: z.enum(MEETING_PLATFORMS).optional(),
   meetingUrl: z.string().max(1000).optional(),
   lmsPlatform: z.enum(LMS_PLATFORMS).optional(),
   lmsUrl: z.string().max(1000).optional(),
   syllabusUrl: z.string().max(1000).optional(),
   scheduleNote: z.string().max(200).optional(),
-  joinCode: z.string().min(4).max(12),
+  joinCode: z.string().min(4).max(24),
   lecturerUid: z.string(),
   lecturerName: z.string().max(80).default('Lecturer'),
   studentCount: z.number().int().min(0).default(0),
   sharedPassportCount: z.number().int().min(0).default(0),
+  pendingCount: z.number().int().min(0).optional(),
   myRole: z.enum(USER_ROLES).optional(),
+  myEnrollmentStatus: z.enum(ENROLLMENT_STATUSES).optional(),
   myPassportShared: z.boolean().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),

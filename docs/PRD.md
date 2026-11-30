@@ -687,6 +687,8 @@ Rather than relying on high-false-positive AI text detectors (which disproportio
   5. **`StemTechnicalAgent`:** `equation` (with `katex.min.css` loaded in `ArtifactCanvas`), `code`, `tasks` (5-min starter), `syllabus` (`.ics` + Google Calendar).
   6. **`AudioNarrationAgent`:** Single-speaker & two-speaker Gemini 3.8 TTS (`en-US` / `ja-JP`) + Web Speech fallback.
 - **Ordered High-Visibility Format Grid (Web + Android):** Organized all 12 adaptation buttons into 3 clear scannable categories (`1. Understand & Listen`, `2. Visualize & Explore in 3D`, `3. STEM Tools & Action Plan`) with `min-h-[52px]` high-contrast cards on Web and matching grouped chips + deep-link handoff (`?autoFormat=diagram` / `?autoFormat=interactive_3d`) on Android.
+- **Streamlined 3-Tab Landing & Memorable Course Invite Governance:** Replaced the old 2-tab landing bar on Web & Android with 3 clean core tabs (**Adapt a PDF / Lecture Slides / YT Video** | **Write Doc with Provenance** | **Record Live Lecture**). Courses now generate human-friendly code-embedded invite links (`/join/COMP204-K7M9`), with lecturer-controlled **Open vs. Private (Approval Required)** RBAC, **Admit / Reject / Remove** roster actions, and 1-click **Rotate Code & Link**.
+
 
 
 
