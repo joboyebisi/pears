@@ -264,19 +264,17 @@ function CaptureHomeInner() {
   }> = [
     {
       id: 'adapt',
-      label: isJa
-        ? 'PDF・スライド・YouTubeを変換'
-        : 'Adapt a PDF / Lecture Slides / YT Video',
+      label: isJa ? 'PDF・スライド・YT' : 'Adapt PDF / Slides / YT',
       icon: FileUp,
     },
     {
       id: 'write',
-      label: isJa ? '作成証明つきドキュメント' : 'Write Doc with Provenance',
+      label: isJa ? '証明つき執筆' : 'Write Doc',
       icon: PenLine,
     },
     {
       id: 'record',
-      label: isJa ? 'ライブ講義を録音' : 'Record Live Lecture',
+      label: isJa ? '講義録音' : 'Record Live',
       icon: Mic,
     },
   ];
@@ -285,8 +283,8 @@ function CaptureHomeInner() {
     <div className="flex min-h-screen flex-col pears-bg pears-text">
       <Navbar />
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 pb-16 pt-24 sm:px-6">
-        <div className="mb-8 flex flex-col items-center text-center">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 pb-16 pt-28 sm:px-6">
+        <div className="mb-7 flex flex-col items-center text-center">
           <div className="mb-5 inline-flex items-center gap-1.5 rounded-full border pears-border pears-card px-3 py-1 text-[11px] font-medium pears-text-muted shadow-xs">
             {nanoStatus === 'available' ? (
               <>
@@ -309,12 +307,12 @@ function CaptureHomeInner() {
           </p>
         </div>
 
-        {/* Clean 3 Core Main Tabs */}
-        <div className="mb-5 flex justify-center">
+        {/* Fine, Compact, Tactile 3-Tab Strip (Centered & Narrower Than Capture Card) */}
+        <div className="mb-4 flex justify-center">
           <div
             role="tablist"
             aria-label={isJa ? '学習モード選択' : 'Primary study modes'}
-            className="grid w-full grid-cols-1 gap-1.5 rounded-2xl border pears-border pears-surface p-1.5 sm:grid-cols-3"
+            className="inline-flex flex-wrap items-center justify-center gap-1 rounded-full border pears-border pears-surface p-1 shadow-2xs"
           >
             {mainTabs.map((t) => {
               const Icon = t.icon;
@@ -326,14 +324,14 @@ function CaptureHomeInner() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(t.id)}
-                  className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-center text-xs font-semibold transition-all sm:text-sm ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
                     active
-                      ? 'bg-gray-900 text-white shadow-xs'
-                      : 'pears-text-body hover:pears-card hover:pears-text'
+                      ? 'bg-gray-900 font-semibold text-white shadow-xs'
+                      : 'pears-text-body hover:pears-card hover:pears-text hover:shadow-2xs'
                   }`}
                 >
-                  <Icon className="h-4 w-4 flex-shrink-0" />
-                  <span className="leading-tight">{t.label}</span>
+                  <Icon className="h-3.5 w-3.5 flex-shrink-0" />
+                  <span className="whitespace-nowrap">{t.label}</span>
                 </button>
               );
             })}

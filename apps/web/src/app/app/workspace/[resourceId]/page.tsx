@@ -43,7 +43,6 @@ import type {
 } from '@pears/shared';
 import { PearsLogo } from '@/components/PearsLogo';
 import { SensoryBar } from '@/components/SensoryBar';
-import { FontScaleQuickControl } from '@/components/FontScaleQuickControl';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { AuthModal } from '@/components/AuthModal';
 import { ArtifactCanvas } from '@/components/ArtifactCanvas';
@@ -459,7 +458,7 @@ export default function WorkspacePage() {
   return (
     <div className="flex h-screen flex-col overflow-hidden pears-bg pears-text">
       {/* Single Minimal Top Bar */}
-      <header className="flex h-14 flex-shrink-0 items-center justify-between gap-3 border-b pears-border pears-bg px-4">
+      <header className="flex h-16 flex-shrink-0 items-center justify-between gap-4 border-b pears-border pears-bg px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link href="/" className="flex items-center gap-2" title={copy.workspace.backHome}>
             <PearsLogo size={22} className="pears-text" />
@@ -468,7 +467,7 @@ export default function WorkspacePage() {
           <h1 className="truncate text-sm font-semibold pears-text">{session.title}</h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           {/* Panel Toggle Controls */}
           {!showingLeft && (
             <button
@@ -537,8 +536,6 @@ export default function WorkspacePage() {
             <option value="high_school">{copy.workspace.readingLevels.high_school}</option>
             <option value="university">{copy.workspace.readingLevels.university}</option>
           </select>
-
-          <FontScaleQuickControl />
 
           <LanguageToggle />
 

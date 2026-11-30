@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Printer, ShieldCheck, FileText, ArrowLeft } from 'lucide-react';
 import type { SubmissionProvenance } from '@pears/shared';
 import { PearsLogo } from '@/components/PearsLogo';
-import { FontScaleQuickControl } from '@/components/FontScaleQuickControl';
+import { SensoryBar } from '@/components/SensoryBar';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { ProvenanceReceiptCard } from '@/components/ProvenanceReceiptCard';
 import { useAccessibility } from '@/lib/accessibility/theme-context';
@@ -59,9 +59,9 @@ export default function VerifySharedDocPage() {
             </span>
           </Link>
 
-          <div className="flex items-center gap-2">
-            <FontScaleQuickControl compact />
+          <div className="flex items-center gap-2.5">
             <LanguageToggle />
+            <SensoryBar />
             <button
               type="button"
               onClick={() => window.print()}

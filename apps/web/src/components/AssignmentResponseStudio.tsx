@@ -27,7 +27,6 @@ import type {
   CourseAssignment,
   SubmissionProvenance,
 } from '@pears/shared';
-import { FontScaleQuickControl } from '@/components/FontScaleQuickControl';
 import { SensoryBar } from '@/components/SensoryBar';
 import { parsePdfFile } from '@/lib/ingest/pdf-client';
 import { runAssignmentPolicyHelperAgent } from '@/lib/ai/course-agents';
@@ -453,8 +452,7 @@ export function AssignmentResponseStudio({
           <h2 className="truncate text-base font-semibold pears-text">{assignment.title}</h2>
         </div>
 
-        <div className="flex items-center gap-2">
-          <FontScaleQuickControl />
+        <div className="flex items-center gap-2.5">
           <SensoryBar />
           <button
             type="button"
