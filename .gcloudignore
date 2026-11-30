@@ -3,7 +3,7 @@
 .agents
 node_modules
 .next
-docs
+/docs/
 apps/android
 apps/extension
 apps/web/.next
