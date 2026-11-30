@@ -22,6 +22,7 @@ export const OUTPUT_FORMATS = [
   'bullets',
   'table',
   'diagram',
+  'interactive_3d',
   'visual_explainer',
   'steps',
   'tasks',
@@ -71,8 +72,8 @@ export type ReadingLevel = (typeof READING_LEVELS)[number];
 
 export const SourceCitationSchema = z.object({
   label: z.string().min(1).max(32), // e.g. "04:12" or "p. 3"
-  seconds: z.number().min(0).optional(),
-  page: z.number().int().min(1).optional(),
+  seconds: z.number().min(0).nullish().transform((v) => v ?? undefined),
+  page: z.number().int().min(1).nullish().transform((v) => v ?? undefined),
 });
 
 export type SourceCitation = z.infer<typeof SourceCitationSchema>;
@@ -396,82 +397,169 @@ export interface CohortPassportInsights {
 // Structured Multi-Format Artifact Payloads (with Source-Grounded Citations)
 // ============================================================================
 
+const optStr = () => z.string().nullish().transform((v) => v ?? undefined);
+const optCitation = () => SourceCitationSchema.nullish().transform((v) => v ?? undefined);
+
 export const BulletSummaryPayloadSchema = z.object({
-  headline: z.string(),
-  readingLevel: z.enum(READING_LEVELS).default('everyday'),
+  headline: z.string().default('Summary'),
+  readingLevel: z.enum(READING_LEVELS).nullish().transform((v) => v ?? 'everyday'),
   bullets: z.array(
     z.object({
       point: z.string(),
-      detail: z.string().optional(),
-      citation: SourceCitationSchema.optional(),
+      detail: optStr(),
+      citation: optCitation(),
     })
-  ),
-  keyTerms: z.array(z.object({ term: z.string(), simpleMeaning: z.string() })).default([]),
-  oneLineTakeaway: z.string(),
+  ).min(1),
+  keyTerms: z
+    .array(z.object({ term: z.string(), simpleMeaning: z.string() }))
+    .nullish()
+    .transform((v) => v ?? []),
+  oneLineTakeaway: z.string().default(''),
 });
 
 export const TablePayloadSchema = z.object({
-  caption: z.string(),
+  caption: z.string().default('Comparison Table'),
   columns: z.array(z.string()).min(1),
   rows: z.array(z.array(z.string())),
-  rowCitations: z.array(SourceCitationSchema.nullable()).optional(),
-  takeaway: z.string().optional(),
+  rowCitations: z
+    .array(SourceCitationSchema.nullable())
+    .nullish()
+    .transform((v) => v ?? undefined),
+  takeaway: optStr(),
+});
+
+export const EditorialDiagramNodeSchema = z.object({
+  id: z.string().min(1).max(24),
+  label: z.string().min(1).max(60),
+  sublabel: z.string().max(110).nullish().transform((v) => v ?? undefined),
+  detail: z.string().max(260).nullish().transform((v) => v ?? undefined),
+  group: z.enum(['primary', 'secondary', 'input', 'output', 'highlight']).nullish().transform((v) => v ?? 'primary'),
+  column: z.number().int().min(0).max(5).nullish().transform((v) => v ?? undefined),
+  row: z.number().int().min(0).max(5).nullish().transform((v) => v ?? undefined),
+});
+
+export const EditorialDiagramEdgeSchema = z.object({
+  from: z.string().min(1).max(24),
+  to: z.string().min(1).max(24),
+  label: z.string().max(48).nullish().transform((v) => v ?? undefined),
 });
 
 export const DiagramMermaidPayloadSchema = z.object({
-  caption: z.string(),
-  mermaidCode: z.string(),
-  plainLanguageAlt: z.string(),
+  caption: z.string().default('Concept Diagram'),
+  diagramType: z
+    .enum(['flow', 'architecture', 'cycle', 'hierarchy', 'comparison'])
+    .nullish()
+    .transform((v) => v ?? 'flow'),
+  nodes: z.array(EditorialDiagramNodeSchema).max(12).nullish().transform((v) => v ?? []),
+  edges: z.array(EditorialDiagramEdgeSchema).max(18).nullish().transform((v) => v ?? []),
+  mermaidCode: z.string().default(''),
+  plainLanguageAlt: z.string().default('Concept diagram'),
 });
 
+export type DiagramPayload = z.infer<typeof DiagramMermaidPayloadSchema>;
+
+// Strictly bounded declarative 3D Scene IR (inspired by google/three-live & open-3d-skills)
+const Vec3Schema = z.tuple([z.number(), z.number(), z.number()]);
+
+export const Scene3DObjectSchema = z.object({
+  id: z.string().min(1).max(32),
+  label: z.string().min(1).max(60),
+  description: z.string().max(240).default(''),
+  shape: z
+    .enum(['sphere', 'box', 'cylinder', 'cone', 'torus', 'plane', 'ring', 'octahedron'])
+    .default('sphere'),
+  position: Vec3Schema.default([0, 0, 0]),
+  rotation: Vec3Schema.nullish().transform((v) => v ?? [0, 0, 0] as [number, number, number]),
+  scale: Vec3Schema.default([1, 1, 1]),
+  color: z.string().max(24).default('#3b82f6'),
+  opacity: z.number().min(0.1).max(1).nullish().transform((v) => v ?? 1),
+  metalness: z.number().min(0).max(1).nullish().transform((v) => v ?? 0.15),
+  roughness: z.number().min(0).max(1).nullish().transform((v) => v ?? 0.45),
+  explodeVector: Vec3Schema.nullish().transform((v) => v ?? undefined),
+  group: optStr(),
+});
+
+export const Scene3DConnectionSchema = z.object({
+  fromId: z.string().min(1).max(32),
+  toId: z.string().min(1).max(32),
+  color: z.string().max(24).nullish().transform((v) => v ?? '#64748b'),
+  thickness: z.number().min(0.02).max(0.3).nullish().transform((v) => v ?? 0.06),
+  label: optStr(),
+});
+
+export const Scene3DStepSchema = z.object({
+  title: z.string().min(1).max(64),
+  explanation: z.string().min(1).max(240),
+  focusObjectId: optStr(),
+  cameraPosition: Vec3Schema.default([5, 4, 6]),
+  target: Vec3Schema.default([0, 0, 0]),
+});
+
+export const Interactive3DScenePayloadSchema = z.object({
+  title: z.string().min(1).max(140),
+  subtitle: optStr(),
+  domain: z
+    .enum(['molecule', 'geometry', 'architecture', 'biology', 'physics', 'circuit', 'concept'])
+    .nullish()
+    .transform((v) => v ?? 'concept'),
+  showGrid: z.boolean().nullish().transform((v) => v ?? true),
+  showAxes: z.boolean().nullish().transform((v) => v ?? false),
+  objects: z.array(Scene3DObjectSchema).min(1).max(36),
+  connections: z.array(Scene3DConnectionSchema).max(40).nullish().transform((v) => v ?? []),
+  steps: z.array(Scene3DStepSchema).max(6).nullish().transform((v) => v ?? []),
+  plainLanguageAlt: z.string().default('Interactive 3D STEM visualization'),
+});
+
+export type Interactive3DScenePayload = z.infer<typeof Interactive3DScenePayloadSchema>;
+
 export const VisualExplainerPayloadSchema = z.object({
-  title: z.string(),
-  subtitle: z.string().optional(),
-  htmlDocument: z.string(),
+  title: z.string().default('Visual Explainer'),
+  subtitle: optStr(),
+  htmlDocument: z.string().min(10),
 });
 
 export const StepByStepPayloadSchema = z.object({
-  goal: z.string(),
-  analogy: z.string().optional(),
+  goal: z.string().default('Step-by-step guide'),
+  analogy: optStr(),
   steps: z.array(
     z.object({
       number: z.number(),
       title: z.string(),
       explanation: z.string(),
-      whyItMatters: z.string().optional(),
-      citation: SourceCitationSchema.optional(),
+      whyItMatters: optStr(),
+      citation: optCitation(),
     })
-  ),
+  ).min(1),
 });
 
 export const TaskBreakdownPayloadSchema = z.object({
-  assignmentTitle: z.string(),
-  totalEstimatedMinutes: z.number(),
-  firstFiveMinStarter: z.string(),
+  assignmentTitle: z.string().default('Study Plan'),
+  totalEstimatedMinutes: z.number().nullish().transform((v) => v ?? 25),
+  firstFiveMinStarter: z.string().default('Open your notes and skim the first heading.'),
   tasks: z.array(
     z.object({
       id: z.string(),
       title: z.string(),
       action: z.string(),
-      estimatedMinutes: z.number(),
-      difficulty: z.enum(['easy', 'medium', 'focus']),
-      done: z.boolean().default(false),
+      estimatedMinutes: z.number().nullish().transform((v) => v ?? 10),
+      difficulty: z.enum(['easy', 'medium', 'focus']).nullish().transform((v) => v ?? 'easy'),
+      done: z.boolean().nullish().transform((v) => v ?? false),
     })
-  ),
+  ).min(1),
 });
 
 export const SyllabusDeadlinesPayloadSchema = z.object({
-  courseCode: z.string().default('COURSE'),
-  courseTitle: z.string(),
+  courseCode: z.string().nullish().transform((v) => v || 'COURSE'),
+  courseTitle: z.string().default('Course Deadlines'),
   deadlines: z.array(
     z.object({
       id: z.string(),
       title: z.string(),
       dueDateIso: z.string(), // YYYY-MM-DD
-      type: z.enum(['exam', 'assignment', 'reading', 'lab', 'project']).default('assignment'),
-      estimatedMinutes: z.number().optional(),
-      weeklyMicroSteps: z.array(z.string()).default([]),
-      done: z.boolean().default(false),
+      type: z.enum(['exam', 'assignment', 'reading', 'lab', 'project']).nullish().transform((v) => v ?? 'assignment'),
+      estimatedMinutes: z.number().nullish().transform((v) => v ?? undefined),
+      weeklyMicroSteps: z.array(z.string()).nullish().transform((v) => v ?? []),
+      done: z.boolean().nullish().transform((v) => v ?? false),
     })
   ),
 });
@@ -479,44 +567,50 @@ export const SyllabusDeadlinesPayloadSchema = z.object({
 export type SyllabusDeadlinesPayload = z.infer<typeof SyllabusDeadlinesPayloadSchema>;
 
 export const QuickCheckPayloadSchema = z.object({
-  topic: z.string(),
+  topic: z.string().default('Quick Check'),
   prompts: z.array(
     z.object({
       id: z.string(),
       question: z.string(),
-      hint: z.string(),
+      hint: z.string().default('Think about the main concept from the notes.'),
       answer: z.string(),
-      citation: SourceCitationSchema.optional(),
+      citation: optCitation(),
     })
-  ),
+  ).min(1),
 });
 
 export type QuickCheckPayload = z.infer<typeof QuickCheckPayloadSchema>;
 
 export const CodeExplainerPayloadSchema = z.object({
-  language: z.string(),
-  summary: z.string(),
-  code: z.string(),
-  annotations: z.array(
-    z.object({
-      lines: z.string(),
-      explanation: z.string(),
-    })
-  ),
+  language: z.string().default('python'),
+  summary: z.string().default('Annotated code walkthrough'),
+  code: z.string().min(1),
+  annotations: z
+    .array(
+      z.object({
+        lines: z.string(),
+        explanation: z.string(),
+      })
+    )
+    .nullish()
+    .transform((v) => v ?? []),
 });
 
 export const EquationExplainerPayloadSchema = z.object({
-  title: z.string(),
-  latex: z.string(),
-  plainEnglish: z.string(),
-  symbols: z.array(
-    z.object({
-      symbol: z.string(),
-      meaning: z.string(),
-      exampleValue: z.string().optional(),
-    })
-  ),
-  workedExample: z.string().optional(),
+  title: z.string().default('Key Equation'),
+  latex: z.string().min(1),
+  plainEnglish: z.string().default(''),
+  symbols: z
+    .array(
+      z.object({
+        symbol: z.string(),
+        meaning: z.string(),
+        exampleValue: optStr(),
+      })
+    )
+    .nullish()
+    .transform((v) => v ?? []),
+  workedExample: optStr(),
 });
 
 export const AudioWalkthroughPayloadSchema = z.object({
@@ -539,6 +633,7 @@ export type ArtifactType =
   | 'summary'
   | 'table'
   | 'diagram_mermaid'
+  | 'interactive_3d'
   | 'visual_explainer'
   | 'steps'
   | 'tasks'
@@ -554,6 +649,7 @@ export interface WorkspaceArtifact {
   title: string;
   payload: unknown;
   inferenceSource: InferenceSource;
+  agentName?: string;
   readingLevel?: ReadingLevel;
   createdAt: string;
 }
@@ -563,6 +659,7 @@ export interface WorkspaceMessage {
   role: 'user' | 'assistant' | 'format_prompt';
   text: string;
   artifactId?: string;
+  agentName?: string;
   inferenceSource: InferenceSource;
   createdAt: string;
 }

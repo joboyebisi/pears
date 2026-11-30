@@ -109,6 +109,26 @@ export function artifactToMarkdown(artifact: WorkspaceArtifact): string {
     return lines.join('\n');
   }
 
+  if (artifact.type === 'interactive_3d') {
+    const p = artifact.payload as {
+      title: string;
+      subtitle?: string;
+      plainLanguageAlt: string;
+      objects?: Array<{ label: string; description: string }>;
+      steps?: Array<{ title: string; explanation: string }>;
+    };
+    lines.push(`_${p.subtitle || p.plainLanguageAlt}_`, '');
+    if (p.objects?.length) {
+      lines.push('## 3D Model Components');
+      for (const o of p.objects) lines.push(`- **${o.label}:** ${o.description}`);
+    }
+    if (p.steps?.length) {
+      lines.push('', '## Guided Walkthrough');
+      for (const s of p.steps) lines.push(`- **${s.title}:** ${s.explanation}`);
+    }
+    return lines.join('\n');
+  }
+
   if (artifact.type === 'quick_check') {
     const p = artifact.payload as {
       topic: string;
@@ -192,7 +212,14 @@ export function artifactToRichHtml(artifact: WorkspaceArtifact): string {
 export function artifactToAnkiCsv(artifact: WorkspaceArtifact): string {
   const cards: Array<[string, string]> = [];
 
-  if (artifact.type === 'quick_check') {
+  if (artifact.type === 'interactive_3d') {
+    const p = artifact.payload as {
+      objects?: Array<{ label: string; description: string }>;
+    };
+    for (const o of p.objects || []) {
+      if (o.label && o.description) cards.push([`3D Part: ${o.label}`, o.description]);
+    }
+  } else if (artifact.type === 'quick_check') {
     const p = artifact.payload as { prompts: Array<{ question: string; answer: string; hint?: string }> };
     for (const q of p.prompts || []) {
       cards.push([q.question, q.hint ? `${q.answer} (Hint: ${q.hint})` : q.answer]);

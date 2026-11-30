@@ -17,6 +17,7 @@
     "@tiptap/pm": "^3.35.1",
     "@tiptap/react": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
+    "@types/three": "^0.187.0",
     "firebase": "^12.18.0",
     "firebase-admin": "^14.5.1",
     "katex": "^0.16.21",
@@ -25,6 +26,7 @@
     "next": "^15.5.19",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "three": "^0.187.0",
     "unpdf": "^2.2.2",
     "zod": "^3.24.2"
   },

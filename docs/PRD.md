@@ -678,6 +678,17 @@ Rather than relying on high-false-positive AI text detectors (which disproportio
 - **Universal Lecturer Verification Dossier (`/verify/[shareId]`):** Students can share their document + selected granular provenance signals with **any** lecturer (no Pears account required) via a read-only verification URL (`/verify/[shareId]`, backed by `/api/docs/share` + server-sanitized HTML & privacy-filtered provenance), a Word-compatible `.doc` export with provenance certificate, or a clean Print/PDF certificate.
 - **Android Mobile Parity (`MainActivity.kt`):** Mirrors the full experience with native `OpenDocument` PDF adaptation chip, `A+` Compose density text scaling, and a calm `Write Doc (Provenance)` mode with `No AI` lock, active timer, typed ratio, SHA-256 verification digest, and native Share Sheet export.
 
+### 17.6 Multi-Agent Adaptation Harness, Editorial Diagrams & Interactive 3D STEM Explorer
+- **Coordinated Multi-Agent Architecture (`apps/web/src/lib/ai/agents/`):** Replaced the single monolithic prompt runner with a dedicated **`CoordinatorAgent`** (`agent-harness.ts`) orchestrating 6 specialist agents, each with null-safe Zod schemas, automatic Vertex AI model fallback (`gemini-3.8-flash`), and format-true offline resilience:
+  1. **`ComprehensionAgent`:** `bullets`, `steps`, `table`, `quick_check` with source-grounded citations.
+  2. **`DiagramDesignAgent`** *(informed by `cathrynlavery/diagram-design`)*: Generates semantic structured diagram specs rendered natively by `EditorialDiagramViewer` as crisp, clickable editorial SVG maps (zero Mermaid syntax crashes) plus a deterministically compiled valid Mermaid view & 1-click SVG download.
+  3. **`Interactive3DSceneAgent`** *(informed by `google/three-live`, `moh4696/open-3d-skills`, and `bentossell/visualise`)*: Emits strictly bounded Three.js declarative Scene IR (`<= 36` safe primitives, zero `eval()`) rendered in `Interactive3DViewer` with OrbitControls, **Exploded View slider**, **Guided Camera Viewpoint Steps**, click-to-inspect part cards, and `prefers-reduced-motion` awareness.
+  4. **`VisualExplainerAgent`** *(informed by `bentossell/visualise`)*: Compiles structured visual card & emphasis-bar blueprints deterministically into interactive sandboxed HTML visual explainers.
+  5. **`StemTechnicalAgent`:** `equation` (with `katex.min.css` loaded in `ArtifactCanvas`), `code`, `tasks` (5-min starter), `syllabus` (`.ics` + Google Calendar).
+  6. **`AudioNarrationAgent`:** Single-speaker & two-speaker Gemini 3.8 TTS (`en-US` / `ja-JP`) + Web Speech fallback.
+- **Ordered High-Visibility Format Grid (Web + Android):** Organized all 12 adaptation buttons into 3 clear scannable categories (`1. Understand & Listen`, `2. Visualize & Explore in 3D`, `3. STEM Tools & Action Plan`) with `min-h-[52px]` high-contrast cards on Web and matching grouped chips + deep-link handoff (`?autoFormat=diagram` / `?autoFormat=interactive_3d`) on Android.
+
+
 
 
 

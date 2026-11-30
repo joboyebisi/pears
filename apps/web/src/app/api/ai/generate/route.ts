@@ -40,18 +40,32 @@ export async function POST(req: Request) {
     // Ensure enough output budget so JSON/summaries never truncate
     const maxOutputTokens = Math.max(1024, body.maxOutputTokens ?? 2048);
 
-    const response = await ai.models.generateContent({
-      model: requestedModel,
-      contents: body.prompt,
-      config: {
-        systemInstruction: body.systemInstruction,
-        maxOutputTokens,
-        temperature: body.responseMimeType === 'application/json' ? 0.25 : 0.45,
-        ...(body.responseMimeType === 'application/json'
-          ? { responseMimeType: 'application/json' }
-          : {}),
-      },
-    });
+    const runModel = async (modelId: string) =>
+      ai.models.generateContent({
+        model: modelId,
+        contents: body.prompt,
+        config: {
+          systemInstruction: body.systemInstruction,
+          maxOutputTokens,
+          temperature: body.responseMimeType === 'application/json' ? 0.25 : 0.45,
+          ...(body.responseMimeType === 'application/json'
+            ? { responseMimeType: 'application/json' }
+            : {}),
+        },
+      });
+
+    let modelUsed = requestedModel;
+    let response;
+    try {
+      response = await runModel(requestedModel);
+    } catch (primaryErr) {
+      if (requestedModel !== 'gemini-3.8-flash') {
+        modelUsed = 'gemini-3.8-flash';
+        response = await runModel('gemini-3.8-flash');
+      } else {
+        throw primaryErr;
+      }
+    }
 
     const text = response.text || '';
     if (!text.trim()) {
@@ -63,7 +77,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       text,
-      modelUsed: requestedModel,
+      modelUsed,
       inferenceSource: 'cloud',
     });
   } catch (err) {

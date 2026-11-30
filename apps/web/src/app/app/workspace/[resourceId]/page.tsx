@@ -32,6 +32,7 @@ import {
   PlayCircle,
   PenLine,
   Lock,
+  Box,
 } from 'lucide-react';
 import type {
   OutputFormat,
@@ -69,22 +70,50 @@ import {
   type HarnessContext,
 } from '@/lib/ai/agent-harness';
 
-const TEMPLATE_CHIPS: Array<{
-  id: OutputFormat;
-  label: string;
-  icon: typeof ListChecks;
+const CHIP_GROUPS: Array<{
+  id: 'understand' | 'visualize' | 'stem_action';
+  labelEn: string;
+  labelJa: string;
+  items: Array<{
+    id: OutputFormat;
+    icon: typeof ListChecks;
+    hintEn: string;
+    hintJa: string;
+  }>;
 }> = [
-  { id: 'bullets', label: 'Bullets', icon: ListChecks },
-  { id: 'table', label: 'Table', icon: Table2 },
-  { id: 'diagram', label: 'Diagram', icon: GitBranch },
-  { id: 'steps', label: 'Step-by-Step', icon: Footprints },
-  { id: 'tasks', label: 'Tasks', icon: CheckSquare },
-  { id: 'quick_check', label: 'Quick Check', icon: HelpCircle },
-  { id: 'syllabus', label: 'Syllabus Dates', icon: Calendar },
-  { id: 'audio', label: 'Audio', icon: Volume2 },
-  { id: 'visual_explainer', label: 'Visual Page', icon: LayoutGrid },
-  { id: 'code', label: 'Code', icon: Code2 },
-  { id: 'equation', label: 'Equation', icon: Sigma },
+  {
+    id: 'understand',
+    labelEn: '1. Understand & Listen',
+    labelJa: '1. 理解する・聴く',
+    items: [
+      { id: 'bullets', icon: ListChecks, hintEn: '3–5 key points', hintJa: '要点まとめ' },
+      { id: 'steps', icon: Footprints, hintEn: 'One step at a time', hintJa: '順番に解説' },
+      { id: 'table', icon: Table2, hintEn: 'Side-by-side matrix', hintJa: '比較・整理表' },
+      { id: 'audio', icon: Volume2, hintEn: 'Calm voice walkthrough', hintJa: '音声ガイド' },
+    ],
+  },
+  {
+    id: 'visualize',
+    labelEn: '2. Visualize & Explore in 3D',
+    labelJa: '2. 図解・3Dで視覚的に理解',
+    items: [
+      { id: 'diagram', icon: GitBranch, hintEn: 'Interactive SVG map', hintJa: 'クリック図解' },
+      { id: 'interactive_3d', icon: Box, hintEn: 'Rotatable 3D model', hintJa: '回転できる3D' },
+      { id: 'visual_explainer', icon: LayoutGrid, hintEn: 'Visual cards & bars', hintJa: '視覚カード' },
+    ],
+  },
+  {
+    id: 'stem_action',
+    labelEn: '3. STEM Tools & Action Plan',
+    labelJa: '3. STEM演習・行動計画',
+    items: [
+      { id: 'equation', icon: Sigma, hintEn: 'Formula + symbols', hintJa: '数式と記号' },
+      { id: 'code', icon: Code2, hintEn: 'Annotated lines', hintJa: '注釈コード' },
+      { id: 'tasks', icon: CheckSquare, hintEn: '5-min starter plan', hintJa: '5分ステップ' },
+      { id: 'quick_check', icon: HelpCircle, hintEn: 'No-stress recall', hintJa: '確認クイズ' },
+      { id: 'syllabus', icon: Calendar, hintEn: 'Dates + .ics export', hintJa: '締切カレンダー' },
+    ],
+  },
 ];
 
 type PanelLayoutMode = 'split' | 'input_wide' | 'input_full' | 'output_full';
@@ -162,12 +191,18 @@ export default function WorkspacePage() {
     endRef.current?.scrollIntoView({ behavior: prefs.reducedMotion ? 'auto' : 'smooth' });
   }, [session?.messages, streamingText, prefs.reducedMotion]);
 
-  // Auto-trigger Syllabus extraction when arriving via "Upload Syllabus"
+  // Auto-trigger requested format when deep-linking from Syllabus upload or Android 3D/Diagram handoff
   useEffect(() => {
     const autoFmt = searchParams.get('autoFormat') as OutputFormat | null;
-    if (autoFmt === 'syllabus' && session && session.artifacts.length === 0 && !autoRanRef.current) {
+    if (
+      autoFmt &&
+      ['syllabus', 'diagram', 'interactive_3d', 'bullets', 'steps', 'table'].includes(autoFmt) &&
+      session &&
+      session.artifacts.length === 0 &&
+      !autoRanRef.current
+    ) {
       autoRanRef.current = true;
-      void handleTriggerFormat('syllabus', 'Extract all syllabus deadlines and weekly prep steps');
+      void handleTriggerFormat(autoFmt);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, searchParams]);
@@ -229,6 +264,7 @@ export default function WorkspacePage() {
       role: 'assistant',
       text: res.chatReply,
       artifactId: res.artifact?.id,
+      agentName: res.agentName,
       inferenceSource: res.inferenceSource,
       createdAt: new Date().toISOString(),
     };
@@ -294,6 +330,7 @@ export default function WorkspacePage() {
       role: 'assistant',
       text: res.chatReply,
       artifactId: res.artifact?.id,
+      agentName: res.agentName,
       inferenceSource: res.inferenceSource,
       createdAt: new Date().toISOString(),
     };
@@ -663,23 +700,41 @@ export default function WorkspacePage() {
                         {copy.workspace.readyPromptSuffix}
                       </p>
 
-                      {/* Accessible, Enlarged Clickable Template Format Chips (WCAG 2.2 friendly targets) */}
-                      <div className="flex flex-wrap gap-2">
-                        {TEMPLATE_CHIPS.map((chip) => {
-                          const Icon = chip.icon;
-                          return (
-                            <button
-                              key={chip.id}
-                              type="button"
-                              disabled={busy || independentDocLocked}
-                              onClick={() => void handleTriggerFormat(chip.id)}
-                              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border pears-border pears-card px-4 py-2 text-sm font-medium pears-text-body transition-all hover:border-gray-900 hover:pears-text disabled:opacity-45"
-                            >
-                              <Icon className="h-4 w-4 flex-shrink-0 pears-text-muted" />
-                              <span>{copy.workspace.chips[chip.id]}</span>
-                            </button>
-                          );
-                        })}
+                      {/* Clean, Ordered, High-Visibility Categorized Format Grid */}
+                      <div className="space-y-3.5">
+                        {CHIP_GROUPS.map((group) => (
+                          <div key={group.id} className="space-y-1.5">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider pears-text-muted">
+                              {locale === 'ja' ? group.labelJa : group.labelEn}
+                            </p>
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                              {group.items.map((chip) => {
+                                const Icon = chip.icon;
+                                return (
+                                  <button
+                                    key={chip.id}
+                                    type="button"
+                                    disabled={busy || independentDocLocked}
+                                    onClick={() => void handleTriggerFormat(chip.id)}
+                                    className="group flex min-h-[52px] items-center gap-3 rounded-xl border-2 pears-border pears-card px-3.5 py-2.5 text-left shadow-2xs transition-all hover:border-gray-900 hover:shadow-xs focus-visible:border-gray-900 disabled:opacity-45"
+                                  >
+                                    <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border pears-border pears-surface pears-text transition-colors group-hover:border-gray-900 group-hover:bg-gray-900 group-hover:text-white">
+                                      <Icon className="h-4 w-4" />
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                      <span className="block truncate text-sm font-semibold leading-tight pears-text">
+                                        {copy.workspace.chips[chip.id]}
+                                      </span>
+                                      <span className="block truncate text-[11px] pears-text-muted">
+                                        {locale === 'ja' ? chip.hintJa : chip.hintEn}
+                                      </span>
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </div>
@@ -719,6 +774,7 @@ export default function WorkspacePage() {
                                   setSession((s) =>
                                     s ? { ...s, activeArtifactId: msg.artifactId } : s
                                   );
+                                  setRightMode('artifacts');
                                   setRightOpen(true);
                                   setLayoutMode('split');
                                 }}
@@ -737,6 +793,7 @@ export default function WorkspacePage() {
                                   <Cloud className="h-2.5 w-2.5 text-blue-600" /> Gemini 3.8
                                 </>
                               )}
+                              {msg.agentName ? ` · ${msg.agentName}` : ''}
                             </span>
                           </div>
                         )}

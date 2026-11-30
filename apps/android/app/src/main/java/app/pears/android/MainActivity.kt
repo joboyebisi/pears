@@ -1038,29 +1038,45 @@ fun PearsAndroidApp(
                             }
                         }
 
-                        val formats = if (isJa) {
+                        val understandFormats = if (isJa) {
                             listOf(
                                 "箇条書き" to "やさしい日本語（専門漢字に括弧ふりがな付）で重要な要点を4点以内で簡潔にまとめてください：",
-                                "比較表" to "やさしい日本語で3列の見やすい比較表（各セル15文字以内）に整理してください：",
                                 "手順解説" to "やさしい日本語で4〜5段階の番号付き手順と身近なたとえで説明してください：",
-                                "タスク分解" to "5〜15分で取り組める小さなステップに分解し、最初の5分ステップを提示してください：",
-                                "確認クイズ" to "スコアなしの穏やかな確認質問を3問と短いヒント・答えを作成してください："
+                                "比較表" to "やさしい日本語で3列の見やすい比較表（各セル15文字以内）に整理してください："
                             )
                         } else {
                             listOf(
                                 "Bullets" to "Give 4 concise, non-verbose bullet points in plain English (max 14 words each):",
-                                "Table" to "Create a clean 3-column comparison table (short cells <= 10 words):",
-                                "Steps" to "Explain step by step in 4-5 short numbered steps with an everyday analogy:",
-                                "Tasks" to "Break into 5-15 minute micro-tasks with a First 5-Minute Starter Step:",
-                                "Quick Check" to "Create 3 calm, low-stress active-recall prompts with a short hint and answer:"
+                                "Step-by-Step" to "Explain step by step in 4-5 short numbered steps with an everyday analogy:",
+                                "Table" to "Create a clean 3-column comparison table (short cells <= 10 words):"
                             )
                         }
 
+                        val stemFormats = if (isJa) {
+                            listOf(
+                                "タスク分解" to "5〜15分で取り組める小さなステップに分解し、最初の5分ステップを提示してください：",
+                                "確認クイズ" to "スコアなしの穏やかな確認質問を3問と短いヒント・答えを作成してください：",
+                                "数式・コード" to "重要な数式または短いコード例と各記号・行のわかりやすい説明を簡潔に示してください："
+                            )
+                        } else {
+                            listOf(
+                                "Tasks (5m)" to "Break into 5-15 minute micro-tasks with a First 5-Minute Starter Step:",
+                                "Quick Check" to "Create 3 calm, low-stress active-recall prompts with a short hint and answer:",
+                                "Equation / Code" to "Explain the key STEM equation or concise annotated code example in plain English:"
+                            )
+                        }
+
+                        Text(
+                            if (isJa) "1. 理解する・聴く" else "1. Understand & Listen",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = sensoryTheme.muted
+                        )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            formats.forEach { (label, instruction) ->
+                            understandFormats.forEach { (label, instruction) ->
                                 FilterChip(
                                     selected = false,
                                     onClick = {
@@ -1072,14 +1088,14 @@ fun PearsAndroidApp(
                                             )
                                             aiOutput = res.text
                                             executionBadge = if (res.source == ExecutionSource.ON_DEVICE_NANO) {
-                                                if (isJa) "端末内 · Gemini Nano 4" else "On-Device · Gemini Nano 4"
+                                                if (isJa) "端末内 · ComprehensionAgent" else "On-Device · ComprehensionAgent"
                                             } else {
-                                                "Cloud · ${res.modelUsed}"
+                                                "Cloud · ComprehensionAgent"
                                             }
                                             busy = false
                                         }
                                     },
-                                    label = { Text(label) }
+                                    label = { Text(label, fontWeight = FontWeight.Medium) }
                                 )
                             }
 
@@ -1095,8 +1111,80 @@ fun PearsAndroidApp(
                                     }
                                 },
                                 leadingIcon = { Icon(Icons.Rounded.VolumeUp, null, modifier = Modifier.size(16.dp)) },
-                                label = { Text(if (isJa) "音声解説" else "Audio TTS") }
+                                label = { Text(if (isJa) "音声解説" else "Audio TTS", fontWeight = FontWeight.Medium) }
                             )
+                        }
+
+                        Text(
+                            if (isJa) "2. 図解・インタラクティブ3D" else "2. Visualize & Interactive 3D",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = sensoryTheme.muted
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    scope.launch {
+                                        syncRepo.pushNote(current)
+                                        val langParam = if (isJa) "&lang=ja" else ""
+                                        val url = "$PEARS_WEB_BASE/app/workspace/${Uri.encode(current.id)}?autoFormat=diagram$langParam"
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                    }
+                                },
+                                leadingIcon = { Icon(Icons.Rounded.OpenInBrowser, null, modifier = Modifier.size(16.dp)) },
+                                label = { Text(if (isJa) "インタラクティブ図解" else "Interactive Diagram", fontWeight = FontWeight.Medium) }
+                            )
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    scope.launch {
+                                        syncRepo.pushNote(current)
+                                        val langParam = if (isJa) "&lang=ja" else ""
+                                        val url = "$PEARS_WEB_BASE/app/workspace/${Uri.encode(current.id)}?autoFormat=interactive_3d$langParam"
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                    }
+                                },
+                                leadingIcon = { Icon(Icons.Rounded.OpenInBrowser, null, modifier = Modifier.size(16.dp)) },
+                                label = { Text(if (isJa) "インタラクティブ3D" else "Interactive 3D", fontWeight = FontWeight.Medium) }
+                            )
+                        }
+
+                        Text(
+                            if (isJa) "3. STEM演習・行動計画" else "3. STEM Tools & Action Plan",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = sensoryTheme.muted
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            stemFormats.forEach { (label, instruction) ->
+                                FilterChip(
+                                    selected = false,
+                                    onClick = {
+                                        scope.launch {
+                                            busy = true
+                                            val res = aiEngine.generateAccessibleOutput(
+                                                prompt = "$instruction\n\n${current.transcriptText}",
+                                                preferOnDevice = true
+                                            )
+                                            aiOutput = res.text
+                                            executionBadge = if (res.source == ExecutionSource.ON_DEVICE_NANO) {
+                                                if (isJa) "端末内 · StemTechnicalAgent" else "On-Device · StemTechnicalAgent"
+                                            } else {
+                                                "Cloud · StemTechnicalAgent"
+                                            }
+                                            busy = false
+                                        }
+                                    },
+                                    label = { Text(label, fontWeight = FontWeight.Medium) }
+                                )
+                            }
                         }
 
                         if (busy) {

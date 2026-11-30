@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import katex from 'katex';
+import 'katex/dist/katex.min.css';
 import {
   Maximize2,
   Minimize2,
@@ -28,11 +30,19 @@ import {
   Layers,
 } from 'lucide-react';
 import type {
+  DiagramPayload,
+  Interactive3DScenePayload,
   QuickCheckPayload,
   SourceCitation,
   SyllabusDeadlinesPayload,
   WorkspaceArtifact,
 } from '@pears/shared';
+import { EditorialDiagramViewer } from '@/components/EditorialDiagramViewer';
+
+const Interactive3DViewer = dynamic(
+  () => import('@/components/Interactive3DViewer').then((m) => m.Interactive3DViewer),
+  { ssr: false }
+);
 import {
   PEARS_TTS_VOICES,
   speakWithBrowserFallback,
@@ -530,17 +540,21 @@ export function ArtifactCanvas({
     }
 
     if (active.type === 'diagram_mermaid') {
-      const p = active.payload as {
-        caption: string;
-        mermaidCode: string;
-        plainLanguageAlt: string;
-      };
+      const p = active.payload as DiagramPayload;
+      if (Array.isArray(p.nodes) && p.nodes.length > 0) {
+        return <EditorialDiagramViewer payload={p} />;
+      }
       return (
         <div className="space-y-3">
           <p className="text-xs font-medium pears-text-muted">{p.caption}</p>
           <MermaidView code={p.mermaidCode} alt={p.plainLanguageAlt} />
         </div>
       );
+    }
+
+    if (active.type === 'interactive_3d') {
+      const p = active.payload as Interactive3DScenePayload;
+      return <Interactive3DViewer payload={p} />;
     }
 
     if (active.type === 'visual_explainer') {
@@ -1026,6 +1040,12 @@ export function ArtifactCanvas({
           {exportNotice && (
             <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
               <Check className="h-3 w-3" /> {exportNotice}
+            </span>
+          )}
+
+          {active.agentName && (
+            <span className="hidden items-center rounded-full border pears-border pears-surface px-2 py-0.5 font-mono text-[10px] font-medium pears-text-muted xl:inline-flex">
+              {active.agentName}
             </span>
           )}
 
