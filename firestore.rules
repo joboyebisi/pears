@@ -139,6 +139,7 @@ service cloud.firestore {
 
     function isValidAccessibilityPrefs(data) {
       return hasOnlyAllowedFields([
+          'locale', 'aiOutputLanguage', 'furiganaAssist',
           'theme', 'fontFamily', 'lineHeight', 'letterSpacing',
           'readingRuler', 'chunkedParagraphs', 'reducedMotion',
           'verbosity', 'defaultFormat', 'ttsVoice', 'ttsSpeed',
@@ -150,8 +151,11 @@ service cloud.firestore {
           'verbosity', 'defaultFormat', 'ttsVoice', 'ttsSpeed',
           'cloudSyncEnabled', 'updatedAt'
         ]) &&
+        (!('locale' in data) || data.locale in ['en', 'ja']) &&
+        (!('aiOutputLanguage' in data) || data.aiOutputLanguage in ['auto', 'en', 'ja']) &&
+        (!('furiganaAssist' in data) || data.furiganaAssist is bool) &&
         data.theme in ['crisp_light', 'warm_paper', 'calm_dark'] &&
-        data.fontFamily in ['inter', 'lexend', 'atkinson', 'opendyslexic'] &&
+        data.fontFamily in ['inter', 'lexend', 'atkinson', 'opendyslexic', 'biz_udpgothic'] &&
         data.lineHeight is number && data.lineHeight >= 1.2 && data.lineHeight <= 2.5 &&
         data.letterSpacing in ['normal', 'relaxed', 'wide'] &&
         data.readingRuler is bool &&
@@ -165,9 +169,28 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidPassport(data, userId) {
+      return hasOnlyAllowedFields([
+          'uid', 'studentLabel', 'institution', 'courses', 'preferredFormats',
+          'adjustments', 'preferredCommunication', 'customNote',
+          'shareAnonymizedInsights', 'updatedAt'
+        ]) &&
+        hasRequiredFields(['uid', 'adjustments', 'updatedAt']) &&
+        data.uid == userId &&
+        (!('studentLabel' in data) || (data.studentLabel is string && data.studentLabel.size() <= 80)) &&
+        (!('institution' in data) || (data.institution is string && data.institution.size() <= 120)) &&
+        (!('courses' in data) || (data.courses is list && data.courses.size() <= 12)) &&
+        (!('preferredFormats' in data) || (data.preferredFormats is list && data.preferredFormats.size() <= 6)) &&
+        data.adjustments is list && data.adjustments.size() <= 12 &&
+        (!('preferredCommunication' in data) || data.preferredCommunication in ['written_concise', 'visual_checklist', 'audio_or_chat']) &&
+        (!('customNote' in data) || (data.customNote is string && data.customNote.size() <= 400)) &&
+        (!('shareAnonymizedInsights' in data) || data.shareAnonymizedInsights is bool) &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidNote(data, userId) {
       return hasOnlyAllowedFields([
-          'uid', 'title', 'sourceType', 'courseTag', 'sourceUrl',
+          'uid', 'title', 'sourceType', 'courseTag', 'capturedOn', 'sourceUrl',
           'durationSeconds', 'transcriptText', 'summaryHeadline',
           'summaryBullets', 'lostTrackMarkers', 'cloudAudioPath',
           'tokenCountEstimate', 'lastInferenceSource', 'createdAt', 'updatedAt'
@@ -181,6 +204,7 @@ service cloud.firestore {
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&
         (!('courseTag' in data) || (data.courseTag is string && data.courseTag.size() <= 60)) &&
+        (!('capturedOn' in data) || data.capturedOn in ['web', 'android', 'extension']) &&
         (!('sourceUrl' in data) || data.sourceUrl == '' || isValidHttpUrl(data.sourceUrl)) &&
         (!('durationSeconds' in data) || (data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 86400)) &&
         (!('summaryHeadline' in data) || (data.summaryHeadline is string && data.summaryHeadline.size() <= 500)) &&
@@ -259,6 +283,14 @@ service cloud.firestore {
           prefId == 'accessibility' &&
           isValidAccessibilityPrefs(request.resource.data);
         allow delete: if isOwner(userId) && prefId == 'accessibility';
+      }
+
+      match /passport/{docId} {
+        allow read: if isOwner(userId) && docId == 'profile';
+        allow create, update: if isOwner(userId) &&
+          docId == 'profile' &&
+          isValidPassport(request.resource.data, userId);
+        allow delete: if isOwner(userId) && docId == 'profile';
       }
 
       match /notes/{noteId} {

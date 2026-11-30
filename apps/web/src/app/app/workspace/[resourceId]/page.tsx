@@ -326,6 +326,7 @@ export default function WorkspacePage() {
           title: activeSession.title,
           sourceType: activeSession.sourceType,
           courseTag: activeSession.sourceType === 'youtube' ? 'Video' : 'Study',
+          capturedOn: 'web',
           sourceUrl: activeSession.sourceUrl || '',
           durationSeconds: 0,
           transcriptText: activeSession.content,

@@ -1,6 +1,9 @@
 'use client';
 
 import {
+  DEFAULT_LEARNING_PASSPORT,
+  LearningPassportSchema,
+  type LearningPassport,
   type LocalNote,
   type WorkspaceArtifact,
   type WorkspaceMessage,
@@ -333,6 +336,84 @@ export async function syncNoteToCloud(note: LocalNote): Promise<boolean> {
     if (!res.ok) return false;
     await saveLocalNote({ ...note, syncStatus: 'synced', updatedAt: new Date().toISOString() });
     return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function listLocalWorkspaces(): Promise<StoredWorkspaceSession[]> {
+  return idbGetAll<StoredWorkspaceSession>('workspaces');
+}
+
+// --- Pears Learning Passport (Local-First + Cloud Firestore Bidirectional Sync) ---
+
+const PASSPORT_STORAGE_KEY = 'pears_learning_passport_v1';
+
+export async function loadLearningPassport(): Promise<{
+  passport: LearningPassport;
+  syncedFromCloud: boolean;
+}> {
+  let localPassport: LearningPassport = DEFAULT_LEARNING_PASSPORT;
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(PASSPORT_STORAGE_KEY);
+      if (raw) {
+        const parsed = LearningPassportSchema.safeParse(JSON.parse(raw));
+        if (parsed.success) localPassport = parsed.data;
+      }
+    } catch {
+      // Keep defaults
+    }
+  }
+
+  const headers = await getAuthHeaders();
+  if (headers) {
+    try {
+      const res = await fetch('/api/passport', { headers });
+      if (res.ok) {
+        const data = (await res.json()) as { passport?: LearningPassport; exists?: boolean };
+        if (data.passport && data.exists) {
+          const parsed = LearningPassportSchema.safeParse(data.passport);
+          if (parsed.success) {
+            if (typeof window !== 'undefined') {
+              localStorage.setItem(PASSPORT_STORAGE_KEY, JSON.stringify(parsed.data));
+            }
+            return { passport: parsed.data, syncedFromCloud: true };
+          }
+        }
+      }
+    } catch {
+      // Offline fallback to local
+    }
+  }
+
+  return { passport: localPassport, syncedFromCloud: false };
+}
+
+export async function saveLearningPassport(passport: LearningPassport): Promise<boolean> {
+  const stamped: LearningPassport = {
+    ...passport,
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(PASSPORT_STORAGE_KEY, JSON.stringify(stamped));
+    } catch {
+      // Ignore quota
+    }
+  }
+
+  const headers = await getAuthHeaders();
+  if (!headers) return false;
+
+  try {
+    const res = await fetch('/api/passport', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(stamped),
+    });
+    return res.ok;
   } catch {
     return false;
   }

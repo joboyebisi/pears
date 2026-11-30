@@ -164,6 +164,7 @@ export default function NotesVaultPage() {
         title: docTitle,
         sourceType: isPdf ? 'pdf' : 'assignment',
         courseTag,
+        capturedOn: 'web',
         sourceUrl: '',
         durationSeconds: 0,
         transcriptText:

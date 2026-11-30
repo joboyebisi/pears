@@ -3,6 +3,7 @@ import type { AppLocale, OutputFormat, ReadingLevel } from '@pears/shared';
 export interface PearsCopy {
   nav: {
     notes: string;
+    passport: string;
     signIn: string;
     signOut: string;
     sensory: string;
@@ -124,6 +125,7 @@ export const PEARS_COPY: Record<AppLocale, PearsCopy> = {
   en: {
     nav: {
       notes: 'Notes',
+      passport: 'Passport',
       signIn: 'Sign in',
       signOut: 'Sign out',
       sensory: 'Sensory',
@@ -265,6 +267,7 @@ export const PEARS_COPY: Record<AppLocale, PearsCopy> = {
   ja: {
     nav: {
       notes: 'ノート',
+      passport: 'パスポート',
       signIn: 'ログイン',
       signOut: 'ログアウト',
       sensory: '表示設定',

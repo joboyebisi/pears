@@ -107,6 +107,7 @@ function CaptureHomeInner() {
       title: params.title.slice(0, 180),
       sourceType: params.sourceType,
       courseTag: params.sourceType === 'youtube' ? 'Video' : params.sourceType === 'pdf' ? 'PDF' : 'Study',
+      capturedOn: 'web',
       sourceUrl: params.sourceUrl || '',
       durationSeconds: 0,
       transcriptText: params.content,
@@ -359,9 +360,24 @@ function CaptureHomeInner() {
                   className="group flex items-center justify-between gap-3 rounded-xl border pears-border pears-card px-4 py-3 transition-colors hover:border-gray-300"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold pears-text">{note.title}</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-xs font-semibold pears-text">{note.title}</p>
+                      {note.capturedOn === 'android' && (
+                        <span className="flex-shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700">
+                          Mobile
+                        </span>
+                      )}
+                    </div>
                     <p className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] pears-text-muted">
                       <span className="capitalize">{note.sourceType.replace('_', ' ')}</span>
+                      {note.lostTrackMarkers?.length > 0 && (
+                        <>
+                          <span>·</span>
+                          <span className="font-medium text-amber-700">
+                            {note.lostTrackMarkers.length} recap
+                          </span>
+                        </>
+                      )}
                       <span>·</span>
                       <Clock className="h-2.5 w-2.5" />
                       <span>{new Date(note.updatedAt).toLocaleDateString()}</span>

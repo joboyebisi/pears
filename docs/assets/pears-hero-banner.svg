@@ -1,0 +1,58 @@
+<svg viewBox="0 0 1200 340" width="1200" height="340" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="dotGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#e5e7eb" />
+    </pattern>
+  </defs>
+
+  <!-- Crisp Monochrome Editorial Frame -->
+  <rect x="2" y="2" width="1196" height="336" rx="20" fill="#ffffff" stroke="#e5e7eb" stroke-width="2" />
+  <rect x="2" y="2" width="1196" height="336" rx="20" fill="url(#dotGrid)" opacity="0.65" />
+  <rect x="2" y="2" width="1196" height="6" rx="3" fill="#111827" />
+
+  <!-- Top Row: Brand Lockup & Funding Pill -->
+  <g transform="translate(56, 44)">
+    <!-- Custom Geometric Pears Logo Mark (Zero Sparkles) -->
+    <rect x="0" y="0" width="44" height="44" rx="11" fill="#111827" />
+    <path d="M23.9 9.7C26.4 8.2 29.5 8.2 30.8 9.7C29.7 11.8 27 12.9 24.2 12.1C23.7 11.5 23.6 10.5 23.9 9.7Z" fill="#ffffff" />
+    <path d="M22 10.2V14.3" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" />
+    <path d="M22 14.1C18.7 14.1 17.1 16.6 16.5 19.5C15.9 22.1 13.4 24.2 13.4 28C13.4 32.4 17 35.4 22 35.4C27 35.4 30.6 32.4 30.6 28C30.6 24.2 28.1 22.1 27.5 19.5C26.9 16.6 25.3 14.1 22 14.1Z" fill="#ffffff" />
+    <text x="58" y="30" font-family="Inter, Segoe UI, -apple-system, sans-serif" font-size="26" font-weight="700" letter-spacing="-0.6" fill="#111827">pears</text>
+  </g>
+
+  <!-- Funding Badge Top Right -->
+  <g transform="translate(768, 48)">
+    <rect x="0" y="0" width="376" height="34" rx="17" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.2" />
+    <circle cx="18" cy="17" r="4" fill="#059669" />
+    <text x="32" y="21.5" font-family="Inter, Segoe UI, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#047857">Funded by The Royal Academy of Engineering</text>
+  </g>
+
+  <!-- Headline -->
+  <text x="56" y="150" font-family="Inter, Segoe UI, -apple-system, sans-serif" font-size="38" font-weight="700" letter-spacing="-1.1" fill="#111827">
+    Engineering Inclusion in STEM Education
+  </text>
+  <text x="56" y="190" font-family="Inter, Segoe UI, -apple-system, sans-serif" font-size="17" font-weight="400" fill="#4b5563">
+    Calm, hybrid on-device + cloud AI workspace transforming lectures, PDFs, YouTube, and live recordings
+  </text>
+  <text x="56" y="216" font-family="Inter, Segoe UI, -apple-system, sans-serif" font-size="17" font-weight="400" fill="#4b5563">
+    into concise, source-grounded, multi-format study aids for neurodivergent university learners.
+  </text>
+
+  <!-- Platform & Feature Pills -->
+  <g transform="translate(56, 254)" font-family="Inter, Segoe UI, -apple-system, sans-serif" font-size="12.5" font-weight="600">
+    <rect x="0" y="0" width="166" height="34" rx="17" fill="#111827" />
+    <text x="83" y="21.5" text-anchor="middle" fill="#ffffff">Next.js 15 Web App</text>
+
+    <rect x="178" y="0" width="176" height="34" rx="17" fill="#ffffff" stroke="#d1d5db" />
+    <text x="266" y="21.5" text-anchor="middle" fill="#374151">Chrome Extension MV3</text>
+
+    <rect x="366" y="0" width="212" height="34" rx="17" fill="#ffffff" stroke="#d1d5db" />
+    <text x="472" y="21.5" text-anchor="middle" fill="#374151">Kotlin Android · Nano 4</text>
+
+    <rect x="590" y="0" width="206" height="34" rx="17" fill="#eff6ff" stroke="#bfdbfe" />
+    <text x="693" y="21.5" text-anchor="middle" fill="#1d4ed8">Firebase AI · Gemini 3.8</text>
+
+    <rect x="808" y="0" width="142" height="34" rx="17" fill="#fffbeb" stroke="#fde68a" />
+    <text x="879" y="21.5" text-anchor="middle" fill="#92400e">EN / 日本語 UD</text>
+  </g>
+</svg>

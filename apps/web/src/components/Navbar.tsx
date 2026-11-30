@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookMarked, LogOut, User as UserIcon } from 'lucide-react';
+import { BookMarked, IdCard, LogOut, User as UserIcon } from 'lucide-react';
 import { PearsLogo } from '@/components/PearsLogo';
 import { SensoryBar } from '@/components/SensoryBar';
 import { LanguageToggle } from '@/components/LanguageToggle';
@@ -37,6 +37,18 @@ export function Navbar() {
             >
               <BookMarked className="h-3.5 w-3.5" />
               <span>{copy.nav.notes}</span>
+            </Link>
+
+            <Link
+              href="/app/passport"
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                pathname?.startsWith('/app/passport')
+                  ? 'border-gray-900 bg-gray-900 text-white'
+                  : 'pears-border pears-text-body hover:opacity-80'
+              }`}
+            >
+              <IdCard className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{copy.nav.passport}</span>
             </Link>
 
             <LanguageToggle />

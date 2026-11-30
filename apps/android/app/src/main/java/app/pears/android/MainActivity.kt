@@ -1,11 +1,15 @@
 package app.pears.android
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,15 +19,33 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Book
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.OpenInBrowser
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -32,68 +54,239 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pears.android.ai.ExecutionSource
 import app.pears.android.ai.NanoAvailability
 import app.pears.android.ai.PearsHybridAiEngine
+import app.pears.android.data.LearningPassportEntity
+import app.pears.android.data.LocalNoteEntity
+import app.pears.android.data.PearsCloudSyncRepository
+import app.pears.android.data.PearsVaultDatabase
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-enum class PearsSensoryTheme(val label: String, val bg: Color, val surface: Color, val ink: Color) {
-    CRISP_LIGHT("Crisp Light", Color(0xFFFFFFFF), Color(0xFFF9FAFB), Color(0xFF111827)),
-    WARM_PAPER("Warm Paper", Color(0xFFFAF6EE), Color(0xFFF3ECDF), Color(0xFF1F1B16)),
-    CALM_DARK("Calm Dark", Color(0xFF16181D), Color(0xFF1E2128), Color(0xFFF3F4F6))
+private const val PEARS_WEB_BASE = "https://pears-web-100628703692.us-central1.run.app"
+
+enum class PearsSensoryTheme(
+    val labelEn: String,
+    val labelJa: String,
+    val bg: Color,
+    val surface: Color,
+    val border: Color,
+    val ink: Color,
+    val muted: Color
+) {
+    CRISP_LIGHT(
+        "Light", "ライト",
+        Color(0xFFFFFFFF), Color(0xFFF9FAFB), Color(0xFFE5E7EB),
+        Color(0xFF111827), Color(0xFF6B7280)
+    ),
+    WARM_PAPER(
+        "Paper", "紙色",
+        Color(0xFFFAF6EE), Color(0xFFF3ECDF), Color(0xFFE2D8C5),
+        Color(0xFF1F1B16), Color(0xFF6E6354)
+    ),
+    CALM_DARK(
+        "Dark", "ダーク",
+        Color(0xFF16181D), Color(0xFF1E2128), Color(0xFF2F3440),
+        Color(0xFFF3F4F6), Color(0xFF9CA3AF)
+    )
 }
 
-data class QuickLocalNote(
-    val id: String,
-    val title: String,
-    val content: String,
-    val source: String
+private val PASSPORT_ADJUSTMENTS = listOf(
+    Triple("slides_ahead", "Share slides 24h before lecture", "講義資料・スライドの事前共有"),
+    Triple("private_audio_recording", "Private audio recording in class", "講義のプライベート音声録音"),
+    Triple("structured_lab_steps", "Numbered step-by-step lab sheets", "番号付きの段階的な実験手順書"),
+    Triple("captions_and_transcripts", "Captions & transcripts on videos", "講義動画の字幕・テキスト提供"),
+    Triple("milestone_deadlines", "Weekly milestones for large coursework", "大型課題の中間マイルストーン"),
+    Triple("concise_written_instructions", "Concise bulleted task instructions", "簡潔な箇条書きでの課題指示")
 )
 
 class MainActivity : ComponentActivity() {
     private val aiEngine by lazy { PearsHybridAiEngine() }
+    private val vaultDb by lazy { PearsVaultDatabase.getInstance(applicationContext) }
+    private val syncRepo by lazy { PearsCloudSyncRepository(vaultDb) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                PearsAndroidApp(aiEngine = aiEngine)
+                PearsAndroidApp(
+                    aiEngine = aiEngine,
+                    vaultDb = vaultDb,
+                    syncRepo = syncRepo
+                )
             }
         }
     }
 }
 
+/**
+ * Custom geometric Pears brand mark (strictly monochrome vector, zero AI sparkles).
+ */
+@Composable
+fun PearsLogoMark(size: Dp = 28.dp, darkContainer: Color = Color(0xFF111827), glyphColor: Color = Color.White) {
+    Canvas(modifier = Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        drawRoundRect(
+            color = darkContainer,
+            cornerRadius = CornerRadius(w * 0.24f, h * 0.24f),
+            size = Size(w, h)
+        )
+        // Lower pear body
+        drawOval(
+            color = glyphColor,
+            topLeft = Offset(w * 0.29f, h * 0.46f),
+            size = Size(w * 0.42f, h * 0.36f)
+        )
+        // Upper pear neck
+        drawOval(
+            color = glyphColor,
+            topLeft = Offset(w * 0.36f, h * 0.31f),
+            size = Size(w * 0.28f, h * 0.29f)
+        )
+        // Stem
+        drawLine(
+            color = glyphColor,
+            start = Offset(w * 0.50f, h * 0.20f),
+            end = Offset(w * 0.50f, h * 0.32f),
+            strokeWidth = w * 0.06f,
+            cap = StrokeCap.Round
+        )
+        // Small leaf
+        drawOval(
+            color = glyphColor,
+            topLeft = Offset(w * 0.53f, h * 0.17f),
+            size = Size(w * 0.18f, h * 0.09f)
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun PearsAndroidApp(aiEngine: PearsHybridAiEngine) {
+fun PearsAndroidApp(
+    aiEngine: PearsHybridAiEngine,
+    vaultDb: PearsVaultDatabase,
+    syncRepo: PearsCloudSyncRepository
+) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
     var sensoryTheme by remember { mutableStateOf(PearsSensoryTheme.CRISP_LIGHT) }
-    var selectedTab by remember { mutableStateOf(0) } // 0=Capture, 1=Workspace, 2=Vault
+    var isJa by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableIntStateOf(0) } // 0=Capture, 1=Workspace, 2=Notes, 3=Passport
+    var captureMode by remember { mutableIntStateOf(0) } // 0=Add Material, 1=Record Live
+
     var nanoStatus by remember { mutableStateOf(NanoAvailability.UNAVAILABLE) }
     var inputMaterial by remember { mutableStateOf("") }
-    var activeNote by remember { mutableStateOf<QuickLocalNote?>(null) }
+    var courseTag by remember { mutableStateOf("COMP 204") }
+
+    // Live Recorder State (Mobile Classroom Companion)
+    var isRecording by remember { mutableStateOf(false) }
+    var elapsedSec by remember { mutableIntStateOf(0) }
+    var liveNotesDraft by remember { mutableStateOf("") }
+    val lostTrackLog = remember { mutableStateListOf<Pair<Int, String>>() }
+
+    // Workspace State
+    val savedNotes by vaultDb.noteDao().observeAllNotes().collectAsState(initial = emptyList())
+    val storedPassport by vaultDb.passportDao().observePassport().collectAsState(initial = null)
+    var activeNote by remember { mutableStateOf<LocalNoteEntity?>(null) }
     var aiOutput by remember { mutableStateOf("") }
     var executionBadge by remember { mutableStateOf("Ready") }
     var busy by remember { mutableStateOf(false) }
-    val localNotes = remember { mutableStateListOf<QuickLocalNote>() }
+
+    // Connected Auth & Sync Dialog
+    var signedInEmail by remember { mutableStateOf(syncRepo.currentUserEmail()) }
+    var showAuthDialog by remember { mutableStateOf(false) }
+    var syncToast by remember { mutableStateOf("") }
+
+    // Passport Draft
+    var passportName by remember { mutableStateOf("") }
+    var passportInst by remember { mutableStateOf("") }
+    var passportCourses by remember { mutableStateOf("COMP 204, MATH 201") }
+    var passportNote by remember { mutableStateOf("") }
+    val selectedAdjustments = remember {
+        mutableStateListOf(
+            "slides_ahead",
+            "private_audio_recording",
+            "structured_lab_steps",
+            "concise_written_instructions"
+        )
+    }
 
     LaunchedEffect(Unit) {
         nanoStatus = aiEngine.checkNanoAvailability()
+        if (syncRepo.isSignedIn()) {
+            syncRepo.pullCloudNotes()
+            syncRepo.pullPassport()
+        }
+    }
+
+    LaunchedEffect(storedPassport) {
+        storedPassport?.let { p ->
+            passportName = p.studentLabel
+            passportInst = p.institution
+            if (p.coursesCsv.isNotBlank()) passportCourses = p.coursesCsv
+            passportNote = p.customNote
+            val items = p.adjustmentsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            if (items.isNotEmpty()) {
+                selectedAdjustments.clear()
+                selectedAdjustments.addAll(items)
+            }
+        }
+    }
+
+    LaunchedEffect(isRecording) {
+        while (isRecording) {
+            delay(1000)
+            elapsedSec += 1
+        }
+    }
+
+    fun formatMmSs(sec: Int): String {
+        val m = (sec / 60).toString().padStart(2, '0')
+        val s = (sec % 60).toString().padStart(2, '0')
+        return "$m:$s"
+    }
+
+    fun buildPassportShareText(): String {
+        val header = if (isJa) {
+            "【Pears 学習サポートパスポート（診断名非開示）】\n学生: ${passportName.ifBlank { "STEM履修学生" }}\n所属: ${passportInst.ifBlank { "大学STEM課程" }}\n科目: $passportCourses"
+        } else {
+            "PEARS LEARNING SUPPORT PASSPORT (Zero-Diagnosis)\nStudent: ${passportName.ifBlank { "STEM Student" }}\nInstitution: ${passportInst.ifBlank { "University STEM" }}\nCourses: $passportCourses"
+        }
+        val lines = PASSPORT_ADJUSTMENTS
+            .filter { selectedAdjustments.contains(it.first) }
+            .joinToString("\n") { "• ${if (isJa) it.third else it.second}" }
+        val extra = if (passportNote.isNotBlank()) "\n\n${if (isJa) "補足" else "Note"}: $passportNote" else ""
+        return "$header\n\n${if (isJa) "講義・実習で特に助かる配慮:" else "Classroom & Lab Practices That Help Me:"}\n$lines$extra\n\nSynced via Pears (Engineering Inclusion · Royal Academy of Engineering)"
     }
 
     Scaffold(
@@ -105,28 +298,59 @@ fun PearsAndroidApp(aiEngine: PearsHybridAiEngine) {
                     titleContentColor = sensoryTheme.ink
                 ),
                 title = {
-                    Column {
-                        Text("pears", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                        Text(
-                            text = when (nanoStatus) {
-                                NanoAvailability.AVAILABLE -> "Gemini Nano 4 Ready (On-Device)"
-                                NanoAvailability.DOWNLOADABLE -> "Gemini Nano Downloadable · Cloud Ready"
-                                else -> "Firebase AI Logic Hybrid Ready"
-                            },
-                            fontSize = 11.sp,
-                            color = sensoryTheme.ink.copy(alpha = 0.6f)
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PearsLogoMark(size = 26.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text("pears", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                            Text(
+                                text = when {
+                                    signedInEmail != null -> if (isJa) "クラウド同期中" else "Synced · Web ↔ Phone"
+                                    nanoStatus == NanoAvailability.AVAILABLE -> "Gemini Nano 4 On-Device"
+                                    else -> "Hybrid AI · Gemini 3.8"
+                                },
+                                fontSize = 10.sp,
+                                color = sensoryTheme.muted
+                            )
+                        }
                     }
                 },
                 actions = {
+                    TextButton(onClick = { isJa = !isJa }) {
+                        Text(
+                            if (isJa) "EN" else "日本語",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = sensoryTheme.ink
+                        )
+                    }
                     OutlinedButton(
                         onClick = {
                             val nextIdx = (sensoryTheme.ordinal + 1) % PearsSensoryTheme.entries.size
                             sensoryTheme = PearsSensoryTheme.entries[nextIdx]
                         },
+                        border = BorderStroke(1.dp, sensoryTheme.border),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.padding(end = 6.dp)
+                    ) {
+                        Text(
+                            if (isJa) sensoryTheme.labelJa else sensoryTheme.labelEn,
+                            fontSize = 11.sp,
+                            color = sensoryTheme.ink
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { showAuthDialog = true },
+                        border = BorderStroke(1.dp, sensoryTheme.border),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
-                        Text(sensoryTheme.label, fontSize = 11.sp, color = sensoryTheme.ink)
+                        Icon(
+                            if (signedInEmail != null) Icons.Rounded.CloudDone else Icons.Rounded.CloudSync,
+                            contentDescription = "Sync",
+                            modifier = Modifier.size(16.dp),
+                            tint = if (signedInEmail != null) Color(0xFF047857) else sensoryTheme.ink
+                        )
                     }
                 }
             )
@@ -136,20 +360,26 @@ fun PearsAndroidApp(aiEngine: PearsHybridAiEngine) {
                 NavigationBarItem(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    icon = { Text("+", fontWeight = FontWeight.Bold) },
-                    label = { Text("Capture") }
+                    icon = { Icon(Icons.Rounded.AddCircleOutline, contentDescription = null) },
+                    label = { Text(if (isJa) "追加" else "Capture", fontSize = 11.sp) }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    icon = { Text("✦") },
-                    label = { Text("Workspace") }
+                    icon = { Icon(Icons.Rounded.Dashboard, contentDescription = null) },
+                    label = { Text(if (isJa) "学習" else "Study", fontSize = 11.sp) }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
-                    icon = { Text("▤") },
-                    label = { Text("Notes (${localNotes.size})") }
+                    icon = { Icon(Icons.Rounded.Book, contentDescription = null) },
+                    label = { Text(if (isJa) "ノート (${savedNotes.size})" else "Notes (${savedNotes.size})", fontSize = 11.sp) }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
+                    icon = { Icon(Icons.Rounded.Badge, contentDescription = null) },
+                    label = { Text(if (isJa) "パスポート" else "Passport", fontSize = 11.sp) }
                 )
             }
         }
@@ -159,189 +389,683 @@ fun PearsAndroidApp(aiEngine: PearsHybridAiEngine) {
                 .fillMaxSize()
                 .background(sensoryTheme.bg)
                 .padding(padding)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            if (selectedTab == 0) {
-                Text(
-                    "What are we learning today?",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = sensoryTheme.ink
-                )
-                Text(
-                    "Paste a lecture transcript, reading, YouTube URL, or capture live lecture notes. Pears will ask how you want to study it.",
-                    fontSize = 13.sp,
-                    color = sensoryTheme.ink.copy(alpha = 0.7f),
-                    lineHeight = 20.sp
-                )
-
-                OutlinedTextField(
-                    value = inputMaterial,
-                    onValueChange = { inputMaterial = it },
-                    modifier = Modifier.fillMaxWidth().height(150.dp),
-                    placeholder = { Text("Paste study notes, assignment prompt, or YouTube link…") }
-                )
-
-                Button(
-                    onClick = {
-                        if (inputMaterial.isNotBlank()) {
-                            val note = QuickLocalNote(
-                                id = "note_${System.currentTimeMillis()}",
-                                title = inputMaterial.lineSequence().first().take(48),
-                                content = inputMaterial.trim(),
-                                source = "local_note"
-                            )
-                            localNotes.add(0, note)
-                            activeNote = note
-                            aiOutput = ""
-                            selectedTab = 1
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF111827))
+            if (syncToast.isNotBlank()) {
+                Surface(
+                    color = Color(0xFFECFDF5),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Open in Workspace →", color = Color.White)
-                }
-            } else if (selectedTab == 1) {
-                val current = activeNote
-                if (current == null) {
                     Text(
-                        "Capture material or pick a note from your Notes Vault to start.",
-                        color = sensoryTheme.ink.copy(alpha = 0.7f)
+                        syncToast,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        fontSize = 12.sp,
+                        color = Color(0xFF047857)
                     )
-                } else {
+                }
+            }
+
+            when (selectedTab) {
+                // =================================================================
+                // TAB 0: ZERO-FRICTION CAPTURE + LIVE LECTURE RECORDER
+                // =================================================================
+                0 -> {
                     Text(
-                        current.title,
-                        fontSize = 18.sp,
+                        if (isJa) "今日は何を学びますか？" else "What are we learning today?",
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = sensoryTheme.ink
                     )
                     Text(
-                        "How would you like to see this first?",
+                        if (isJa) "焦らず一歩ずつ。講義を端末内で録音するか、教材を貼り付けてWebとも同期できます。"
+                        else "One calm step at a time. Capture notes or record a live lecture — synced straight to your laptop.",
                         fontSize = 13.sp,
-                        color = sensoryTheme.ink.copy(alpha = 0.7f)
+                        color = sensoryTheme.muted,
+                        lineHeight = 20.sp
                     )
 
-                    val formats = listOf(
-                        "Bullets" to "Give 4 concise, non-verbose bullet points in plain English for a neurodivergent student:",
-                        "Table" to "Create a clean 3-column comparison table (short cells only):",
-                        "Steps" to "Explain step by step in 4-5 short numbered steps with an everyday analogy:",
-                        "Tasks" to "Break this into 5-15 minute manageable tasks with a First 5-Minute Starter Step:"
-                    )
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        formats.forEach { (label, instruction) ->
-                            FilterChip(
-                                selected = false,
-                                onClick = {
-                                    scope.launch {
-                                        busy = true
-                                        val res = aiEngine.generateAccessibleOutput(
-                                            prompt = "$instruction\n\n${current.content}",
-                                            preferOnDevice = true
-                                        )
-                                        aiOutput = res.text
-                                        executionBadge = if (res.source == ExecutionSource.ON_DEVICE_NANO) {
-                                            "On-Device · Gemini Nano 4"
-                                        } else {
-                                            "Cloud · ${res.modelUsed}"
-                                        }
-                                        busy = false
-                                    }
-                                },
-                                label = { Text(label) }
-                            )
-                        }
-
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
-                            selected = false,
-                            onClick = {
-                                scope.launch {
-                                    val spoken = aiOutput.ifBlank { current.content.take(600) }
-                                    aiEngine.streamCalmAudioWalkthrough(verbatimText = spoken)
-                                }
-                            },
-                            label = { Text("Listen (Gemini 3.8 TTS)") }
+                            selected = captureMode == 0,
+                            onClick = { captureMode = 0 },
+                            label = { Text(if (isJa) "教材を追加" else "Add Material") }
+                        )
+                        FilterChip(
+                            selected = captureMode == 1,
+                            onClick = { captureMode = 1 },
+                            leadingIcon = { Icon(Icons.Rounded.Mic, null, modifier = Modifier.size(16.dp)) },
+                            label = { Text(if (isJa) "講義を録音" else "Record Live") }
                         )
                     }
 
-                    if (busy) {
-                        Text("Preparing a calm, concise view…", fontSize = 13.sp, color = sensoryTheme.ink)
-                    } else if (aiOutput.isNotBlank()) {
+                    OutlinedTextField(
+                        value = courseTag,
+                        onValueChange = { courseTag = it },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(if (isJa) "科目フォルダ（例：COMP 204）" else "Course folder (e.g. COMP 204)") }
+                    )
+
+                    if (captureMode == 0) {
+                        OutlinedTextField(
+                            value = inputMaterial,
+                            onValueChange = { inputMaterial = it },
+                            modifier = Modifier.fillMaxWidth().height(150.dp),
+                            placeholder = {
+                                Text(
+                                    if (isJa) "講義メモ、課題文、YouTubeリンクを貼り付け…"
+                                    else "Paste lecture notes, assignment prompt, or YouTube URL…"
+                                )
+                            }
+                        )
+                        Button(
+                            onClick = {
+                                if (inputMaterial.isNotBlank()) {
+                                    scope.launch {
+                                        val note = LocalNoteEntity(
+                                            id = "mob_${System.currentTimeMillis()}",
+                                            title = inputMaterial.lineSequence().first().take(54),
+                                            sourceType = if (inputMaterial.contains("youtu")) "youtube" else "text",
+                                            courseTag = courseTag.ifBlank { "Study" },
+                                            capturedOn = "android",
+                                            transcriptText = inputMaterial.trim(),
+                                            lastInferenceSource = "on_device"
+                                        )
+                                        vaultDb.noteDao().upsert(note)
+                                        val synced = syncRepo.pushNote(note)
+                                        activeNote = note
+                                        aiOutput = ""
+                                        inputMaterial = ""
+                                        syncToast = if (synced) {
+                                            if (isJa) "Webと同期しました" else "Synced to Pears Web"
+                                        } else ""
+                                        selectedTab = 1
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF111827))
+                        ) {
+                            Text(if (isJa) "ワークスペースで開く →" else "Open in Workspace →", color = Color.White)
+                        }
+                    } else {
+                        // Calm Minimal Live Lecture Recorder + ADHD "I Lost Track"
                         Card(
                             colors = CardDefaults.cardColors(containerColor = sensoryTheme.surface),
-                            border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
-                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, sensoryTheme.border),
+                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Surface(
-                                    color = Color(0xFFECFDF5),
-                                    shape = RoundedCornerShape(999.dp)
+                            Column(
+                                modifier = Modifier.padding(18.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .background(
+                                            if (isRecording) Color(0xFFFEF2F2) else sensoryTheme.bg,
+                                            CircleShape
+                                        ),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        executionBadge,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                        fontSize = 11.sp,
-                                        color = Color(0xFF047857),
-                                        fontWeight = FontWeight.Medium
+                                    Icon(
+                                        Icons.Rounded.Mic,
+                                        contentDescription = null,
+                                        tint = if (isRecording) Color(0xFFDC2626) else sensoryTheme.ink
                                     )
                                 }
-                                Spacer(Modifier.height(10.dp))
                                 Text(
-                                    aiOutput,
-                                    fontSize = 14.sp,
-                                    lineHeight = 23.sp,
+                                    formatMmSs(elapsedSec),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 26.sp,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = sensoryTheme.ink
                                 )
+
+                                OutlinedTextField(
+                                    value = liveNotesDraft,
+                                    onValueChange = { liveNotesDraft = it },
+                                    modifier = Modifier.fillMaxWidth().height(96.dp),
+                                    placeholder = {
+                                        Text(
+                                            if (isJa) "講義中のキーワードやメモをここに入力…"
+                                            else "Live transcript / quick lecture cues appear here…"
+                                        )
+                                    }
+                                )
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (!isRecording) {
+                                        Button(
+                                            onClick = {
+                                                isRecording = true
+                                                elapsedSec = 0
+                                                lostTrackLog.clear()
+                                            },
+                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF111827))
+                                        ) {
+                                            Icon(Icons.Rounded.Mic, null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(if (isJa) "録音開始" else "Start Recording", color = Color.White)
+                                        }
+                                    } else {
+                                        OutlinedButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    busy = true
+                                                    val recent = liveNotesDraft.takeLast(500).ifBlank {
+                                                        if (isJa) "直前の講義トピックを要約してメモを残しました。"
+                                                        else "Timestamp marked — lecturer moved to the next STEM concept."
+                                                    }
+                                                    val prompt = if (isJa) {
+                                                        "学生が講義中に聞き逃しました。直前の内容を穏やかな日本語で1〜2文（60文字以内）に要約してください：\n$recent"
+                                                    } else {
+                                                        "A student lost track in a STEM lecture. Recap in 2 ultra-short calm sentences (under 24 words):\n$recent"
+                                                    }
+                                                    val res = runCatching {
+                                                        aiEngine.generateAccessibleOutput(prompt, preferOnDevice = true).text
+                                                    }.getOrDefault(recent.take(120))
+                                                    lostTrackLog.add(0, elapsedSec to res)
+                                                    busy = false
+                                                }
+                                            },
+                                            border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+                                            colors = ButtonDefaults.outlinedButtonColors(
+                                                containerColor = Color(0xFFFFFBEB),
+                                                contentColor = Color(0xFF92400E)
+                                            )
+                                        ) {
+                                            Icon(Icons.Rounded.Bookmark, null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(if (isJa) "聞き逃した" else "I Lost Track")
+                                        }
+
+                                        Button(
+                                            onClick = {
+                                                isRecording = false
+                                                scope.launch {
+                                                    val note = LocalNoteEntity(
+                                                        id = "rec_${System.currentTimeMillis()}",
+                                                        title = "${courseTag.ifBlank { "Lecture" }} — ${formatMmSs(elapsedSec)}",
+                                                        sourceType = "live_recording",
+                                                        courseTag = courseTag.ifBlank { "Lecture" },
+                                                        capturedOn = "android",
+                                                        transcriptText = liveNotesDraft.ifBlank {
+                                                            "Live lecture captured on Android (${formatMmSs(elapsedSec)})."
+                                                        },
+                                                        lostTrackRecapsJoined = lostTrackLog.joinToString("\n") { "${it.first}|${it.second}" },
+                                                        lostTrackCount = lostTrackLog.size,
+                                                        durationSeconds = elapsedSec,
+                                                        lastInferenceSource = "on_device"
+                                                    )
+                                                    vaultDb.noteDao().upsert(note)
+                                                    val synced = syncRepo.pushNote(note)
+                                                    activeNote = note
+                                                    liveNotesDraft = ""
+                                                    syncToast = if (synced) {
+                                                        if (isJa) "講義と聞き逃し要約をWebへ同期しました"
+                                                        else "Lecture & friction markers synced to Pears Web"
+                                                    } else {
+                                                        if (isJa) "端末内に保存しました" else "Saved privately on device"
+                                                    }
+                                                    selectedTab = 1
+                                                }
+                                            },
+                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF111827))
+                                        ) {
+                                            Icon(Icons.Rounded.Stop, null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(if (isJa) "保存" else "Save Note", color = Color.White)
+                                        }
+                                    }
+                                }
+
+                                if (lostTrackLog.isNotEmpty()) {
+                                    Card(
+                                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFBEB)),
+                                        border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(
+                                                if (isJa) "直前のクイック要約" else "Quick Catch-Up (ADHD Focus Rescue)",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF92400E)
+                                            )
+                                            lostTrackLog.take(2).forEach { (sec, recap) ->
+                                                Text(
+                                                    "${formatMmSs(sec)} · $recap",
+                                                    fontSize = 12.sp,
+                                                    color = Color(0xFF78350F)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            } else {
-                Text(
-                    "Local Notes Vault",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = sensoryTheme.ink
-                )
-                if (localNotes.isEmpty()) {
-                    Text("No notes stored locally yet.", color = sensoryTheme.ink.copy(alpha = 0.65f))
-                } else {
-                    localNotes.forEach { note ->
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = sensoryTheme.surface),
-                            border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
-                            modifier = Modifier.fillMaxWidth()
+
+                // =================================================================
+                // TAB 1: MULTI-FORMAT HYBRID WORKSPACE (EN / 日本語 + GEMINI 3.8 TTS)
+                // =================================================================
+                1 -> {
+                    val current = activeNote ?: savedNotes.firstOrNull()
+                    if (current == null) {
+                        Text(
+                            if (isJa) "教材を追加するか、ノート一覧から選択してください。"
+                            else "Capture material or pick a synced note from Notes Vault to begin.",
+                            color = sensoryTheme.muted
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(current.courseTag, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = sensoryTheme.muted)
+                                Text(current.title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = sensoryTheme.ink)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val langQuery = if (isJa) "?lang=ja" else ""
+                                    val url = "$PEARS_WEB_BASE/app/workspace/${Uri.encode(current.id)}$langQuery"
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                },
+                                border = BorderStroke(1.dp, sensoryTheme.border)
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(note.title, fontWeight = FontWeight.SemiBold, color = sensoryTheme.ink)
-                                    Text(
-                                        note.content.take(90),
-                                        fontSize = 12.sp,
-                                        color = sensoryTheme.ink.copy(alpha = 0.7f)
-                                    )
-                                }
-                                OutlinedButton(onClick = {
-                                    activeNote = note
-                                    selectedTab = 1
-                                }) {
-                                    Text("Open", fontSize = 12.sp)
+                                Icon(Icons.Rounded.OpenInBrowser, null, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Web", fontSize = 11.sp, color = sensoryTheme.ink)
+                            }
+                        }
+
+                        val formats = if (isJa) {
+                            listOf(
+                                "箇条書き" to "やさしい日本語（専門漢字に括弧ふりがな付）で重要な要点を4点以内で簡潔にまとめてください：",
+                                "比較表" to "やさしい日本語で3列の見やすい比較表（各セル15文字以内）に整理してください：",
+                                "手順解説" to "やさしい日本語で4〜5段階の番号付き手順と身近なたとえで説明してください：",
+                                "タスク分解" to "5〜15分で取り組める小さなステップに分解し、最初の5分ステップを提示してください：",
+                                "確認クイズ" to "スコアなしの穏やかな確認質問を3問と短いヒント・答えを作成してください："
+                            )
+                        } else {
+                            listOf(
+                                "Bullets" to "Give 4 concise, non-verbose bullet points in plain English (max 14 words each):",
+                                "Table" to "Create a clean 3-column comparison table (short cells <= 10 words):",
+                                "Steps" to "Explain step by step in 4-5 short numbered steps with an everyday analogy:",
+                                "Tasks" to "Break into 5-15 minute micro-tasks with a First 5-Minute Starter Step:",
+                                "Quick Check" to "Create 3 calm, low-stress active-recall prompts with a short hint and answer:"
+                            )
+                        }
+
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            formats.forEach { (label, instruction) ->
+                                FilterChip(
+                                    selected = false,
+                                    onClick = {
+                                        scope.launch {
+                                            busy = true
+                                            val res = aiEngine.generateAccessibleOutput(
+                                                prompt = "$instruction\n\n${current.transcriptText}",
+                                                preferOnDevice = true
+                                            )
+                                            aiOutput = res.text
+                                            executionBadge = if (res.source == ExecutionSource.ON_DEVICE_NANO) {
+                                                if (isJa) "端末内 · Gemini Nano 4" else "On-Device · Gemini Nano 4"
+                                            } else {
+                                                "Cloud · ${res.modelUsed}"
+                                            }
+                                            busy = false
+                                        }
+                                    },
+                                    label = { Text(label) }
+                                )
+                            }
+
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    scope.launch {
+                                        val spoken = aiOutput.ifBlank { current.transcriptText.take(600) }
+                                        aiEngine.streamCalmAudioWalkthrough(
+                                            verbatimText = spoken,
+                                            languageCode = if (isJa) "ja-JP" else "en-US"
+                                        )
+                                    }
+                                },
+                                leadingIcon = { Icon(Icons.Rounded.VolumeUp, null, modifier = Modifier.size(16.dp)) },
+                                label = { Text(if (isJa) "音声解説" else "Audio TTS") }
+                            )
+                        }
+
+                        if (busy) {
+                            Text(
+                                if (isJa) "わかりやすく整理しています…" else "Preparing a calm, concise view…",
+                                fontSize = 13.sp,
+                                color = sensoryTheme.muted
+                            )
+                        } else if (aiOutput.isNotBlank()) {
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = sensoryTheme.surface),
+                                border = BorderStroke(1.dp, sensoryTheme.border),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Surface(
+                                        color = Color(0xFFECFDF5),
+                                        shape = RoundedCornerShape(999.dp)
+                                    ) {
+                                        Text(
+                                            executionBadge,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF047857),
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                    Spacer(Modifier.height(10.dp))
+                                    Text(aiOutput, fontSize = 14.sp, lineHeight = 23.sp, color = sensoryTheme.ink)
                                 }
                             }
+                        }
+                    }
+                }
+
+                // =================================================================
+                // TAB 2: CONNECTED NOTES VAULT (ROOM OFFLINE + FIRESTORE SYNC)
+                // =================================================================
+                2 -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            if (isJa) "ノート一覧（Web連携）" else "Connected Notes Vault",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = sensoryTheme.ink
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    if (!syncRepo.isSignedIn()) {
+                                        showAuthDialog = true
+                                    } else {
+                                        val pulled = syncRepo.pullCloudNotes()
+                                        syncToast = if (isJa) "クラウドから${pulled}件同期しました" else "Synced $pulled note(s) from Cloud"
+                                    }
+                                }
+                            },
+                            border = BorderStroke(1.dp, sensoryTheme.border)
+                        ) {
+                            Text(if (isJa) "同期" else "Sync", fontSize = 12.sp, color = sensoryTheme.ink)
+                        }
+                    }
+
+                    if (savedNotes.isEmpty()) {
+                        Text(
+                            if (isJa) "まだノートがありません。講義を録音するかログインしてWebと同期してください。"
+                            else "No notes stored yet. Record a lecture or sign in to pull notes from Pears Web.",
+                            color = sensoryTheme.muted
+                        )
+                    } else {
+                        savedNotes.forEach { note ->
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = sensoryTheme.surface),
+                                border = BorderStroke(1.dp, sensoryTheme.border),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(note.courseTag, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = sensoryTheme.muted)
+                                            Text(
+                                                if (note.capturedOn == "android") "Phone" else "Web",
+                                                fontSize = 10.sp,
+                                                color = Color(0xFF047857),
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            if (note.lostTrackCount > 0) {
+                                                Text(
+                                                    "${note.lostTrackCount} recap",
+                                                    fontSize = 10.sp,
+                                                    color = Color(0xFFB45309),
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            }
+                                        }
+                                        Text(note.title, fontWeight = FontWeight.SemiBold, color = sensoryTheme.ink)
+                                        Text(note.transcriptText.take(90), fontSize = 12.sp, color = sensoryTheme.muted)
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    OutlinedButton(onClick = {
+                                        activeNote = note
+                                        aiOutput = ""
+                                        selectedTab = 1
+                                    }) {
+                                        Text(if (isJa) "開く" else "Open", fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // =================================================================
+                // TAB 3: PEARS LEARNING PASSPORT (ZERO-DIAGNOSIS + SHARE SHEET)
+                // =================================================================
+                else -> {
+                    Text(
+                        if (isJa) "学習サポートパスポート" else "Learning Support Passport",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = sensoryTheme.ink
+                    )
+                    Text(
+                        if (isJa) "診断名を開示せず、講義や実験で助けになる配慮だけを1枚にまとめて教員へ共有できます（Webと自動同期）。"
+                        else "Zero diagnosis disclosed — share concrete classroom & lab preferences with STEM lecturers in 2 taps (synced with Web).",
+                        fontSize = 12.sp,
+                        color = sensoryTheme.muted,
+                        lineHeight = 18.sp
+                    )
+
+                    OutlinedTextField(
+                        value = passportName,
+                        onValueChange = { passportName = it },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(if (isJa) "氏名またはイニシャル" else "Name or initials") }
+                    )
+                    OutlinedTextField(
+                        value = passportInst,
+                        onValueChange = { passportInst = it },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(if (isJa) "大学・学部（例：琉球大学）" else "University / Department") }
+                    )
+                    OutlinedTextField(
+                        value = passportCourses,
+                        onValueChange = { passportCourses = it },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(if (isJa) "履修科目（カンマ区切り）" else "Courses (comma-separated)") }
+                    )
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        PASSPORT_ADJUSTMENTS.forEach { (id, enLabel, jaLabel) ->
+                            val selected = selectedAdjustments.contains(id)
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    if (selected) selectedAdjustments.remove(id)
+                                    else selectedAdjustments.add(id)
+                                },
+                                label = { Text(if (isJa) jaLabel else enLabel, fontSize = 12.sp) }
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = passportNote,
+                        onValueChange = { passportNote = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(if (isJa) "教員への一言メモ（任意）" else "Optional note for lecturers") }
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    val entity = LearningPassportEntity(
+                                        id = "profile",
+                                        studentLabel = passportName,
+                                        institution = passportInst,
+                                        coursesCsv = passportCourses,
+                                        adjustmentsCsv = selectedAdjustments.joinToString(","),
+                                        customNote = passportNote,
+                                        updatedAtEpochMs = System.currentTimeMillis()
+                                    )
+                                    val synced = syncRepo.syncPassport(entity)
+                                    syncToast = if (synced) {
+                                        if (isJa) "パスポートをWebと同期しました" else "Passport synced with Pears Web"
+                                    } else {
+                                        if (isJa) "端末に保存しました" else "Saved locally (sign in to sync)"
+                                    }
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            border = BorderStroke(1.dp, sensoryTheme.border)
+                        ) {
+                            Icon(Icons.Rounded.CloudSync, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (isJa) "保存・同期" else "Save & Sync", color = sensoryTheme.ink)
+                        }
+
+                        Button(
+                            onClick = {
+                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(
+                                        Intent.EXTRA_SUBJECT,
+                                        if (isJa) "Pears 学習サポートパスポート" else "Pears Learning Support Passport"
+                                    )
+                                    putExtra(Intent.EXTRA_TEXT, buildPassportShareText())
+                                }
+                                context.startActivity(Intent.createChooser(sendIntent, null))
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF111827))
+                        ) {
+                            Icon(Icons.Rounded.Share, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (isJa) "教員へ共有" else "Share Card", color = Color.White)
                         }
                     }
                 }
             }
         }
+    }
+
+    // Connected Firebase Auth Dialog (links Android <-> Web live!)
+    if (showAuthDialog) {
+        var emailDraft by remember { mutableStateOf(signedInEmail ?: "") }
+        var passwordDraft by remember { mutableStateOf("") }
+        var authErr by remember { mutableStateOf("") }
+
+        AlertDialog(
+            onDismissRequest = { showAuthDialog = false },
+            title = {
+                Text(
+                    if (signedInEmail != null) {
+                        if (isJa) "クラウド同期中" else "Connected to Pears Cloud"
+                    } else {
+                        if (isJa) "Webと同期するためログイン" else "Sign in to Sync with Pears Web"
+                    }
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (signedInEmail != null) {
+                        Text(
+                            if (isJa) "アカウント: $signedInEmail" else "Signed in as $signedInEmail",
+                            fontSize = 13.sp
+                        )
+                    } else {
+                        OutlinedTextField(
+                            value = emailDraft,
+                            onValueChange = { emailDraft = it },
+                            singleLine = true,
+                            label = { Text("Email") }
+                        )
+                        OutlinedTextField(
+                            value = passwordDraft,
+                            onValueChange = { passwordDraft = it },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            label = { Text("Password") }
+                        )
+                        if (authErr.isNotBlank()) {
+                            Text(authErr, color = Color(0xFFDC2626), fontSize = 12.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                if (signedInEmail != null) {
+                    TextButton(onClick = {
+                        syncRepo.signOut()
+                        signedInEmail = null
+                        showAuthDialog = false
+                    }) {
+                        Text(if (isJa) "ログアウト" else "Sign out")
+                    }
+                } else {
+                    Button(onClick = {
+                        scope.launch {
+                            val res = syncRepo.signInWithEmail(emailDraft, passwordDraft)
+                            res.onSuccess { mail ->
+                                signedInEmail = mail
+                                syncRepo.pullCloudNotes()
+                                syncRepo.pullPassport()
+                                showAuthDialog = false
+                                syncToast = if (isJa) "Webと同期しました" else "Connected & synced with Web"
+                            }.onFailure {
+                                authErr = it.message ?: "Sign-in failed"
+                            }
+                        }
+                    }) {
+                        Text(if (isJa) "ログイン" else "Sign in")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAuthDialog = false }) {
+                    Text(if (isJa) "閉じる" else "Close")
+                }
+            }
+        )
     }
 }

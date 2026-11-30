@@ -270,6 +270,7 @@ export function LiveRecorder({ onSaved }: { onSaved?: (note: LocalNote) => void 
       title: finalTitle,
       sourceType: 'live_recording',
       courseTag: 'Lecture',
+      capturedOn: 'web',
       sourceUrl: '',
       durationSeconds: elapsedSec,
       transcriptText: fullText || 'Audio lecture saved locally to your Notes Vault.',

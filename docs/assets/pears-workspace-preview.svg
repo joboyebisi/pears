@@ -1,0 +1,182 @@
+<svg viewBox="0 0 1200 540" width="1200" height="540" xmlns="http://www.w3.org/2000/svg">
+  <!-- Outer Stage Background -->
+  <rect x="2" y="2" width="1196" height="536" rx="18" fill="#f9fafb" stroke="#e5e7eb" stroke-width="2" />
+
+  <!-- Browser Window Chrome -->
+  <rect x="28" y="24" width="1144" height="492" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1.4" />
+  <path d="M28 38C28 30.27 34.27 24 42 24H1158C1165.73 24 1172 30.27 1172 38V68H28V38Z" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1" />
+
+  <!-- Traffic Dots -->
+  <circle cx="52" cy="46" r="5" fill="#d1d5db" />
+  <circle cx="70" cy="46" r="5" fill="#d1d5db" />
+  <circle cx="88" cy="46" r="5" fill="#d1d5db" />
+
+  <!-- Top Bar Brand + Title -->
+  <rect x="114" y="34" width="24" height="24" rx="6" fill="#111827" />
+  <circle cx="126" cy="49" r="5" fill="#ffffff" />
+  <circle cx="126" cy="43" r="3.2" fill="#ffffff" />
+  <text x="146" y="50" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#111827">pears</text>
+  <text x="190" y="50" font-family="Inter, Segoe UI, sans-serif" font-size="13" fill="#9ca3af">/</text>
+  <text x="204" y="50" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#374151">Organic Chemistry Ch. 3 · Lecture PDF &amp; Video</text>
+
+  <!-- Right Top Controls: Reading Level, EN/日本語, Save, Sensory -->
+  <g transform="translate(760, 33)" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="500">
+    <rect x="0" y="0" width="96" height="26" rx="7" fill="#ffffff" stroke="#d1d5db" />
+    <text x="48" y="17" text-anchor="middle" fill="#374151">Everyday ▾</text>
+
+    <rect x="104" y="0" width="84" height="26" rx="7" fill="#f3f4f6" stroke="#d1d5db" />
+    <rect x="107" y="3" width="34" height="20" rx="5" fill="#111827" />
+    <text x="124" y="16.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="600">EN</text>
+    <text x="164" y="16.5" text-anchor="middle" fill="#4b5563" font-size="10">日本語</text>
+
+    <rect x="196" y="0" width="86" height="26" rx="7" fill="#ffffff" stroke="#d1d5db" />
+    <text x="239" y="17" text-anchor="middle" fill="#374151">Save</text>
+
+    <rect x="290" y="0" width="98" height="26" rx="7" fill="#ffffff" stroke="#d1d5db" />
+    <text x="339" y="17" text-anchor="middle" fill="#374151">Sensory</text>
+  </g>
+
+  <!-- Split Vertical Divider (38% Left / 62% Right) -->
+  <line x1="464" y1="68" x2="464" y2="516" stroke="#e5e7eb" stroke-width="1.4" />
+
+  <!-- ===================== LEFT PANEL (38%) ===================== -->
+  <g transform="translate(46, 84)" font-family="Inter, Segoe UI, sans-serif">
+    <!-- Panel Subheader -->
+    <rect x="0" y="0" width="194" height="30" rx="8" fill="#f3f4f6" stroke="#e5e7eb" />
+    <rect x="3" y="3" width="66" height="24" rx="6" fill="#111827" />
+    <text x="36" y="19" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">Chat</text>
+    <text x="130" y="19" text-anchor="middle" font-size="11" font-weight="500" fill="#4b5563">Read PDF / Video</text>
+    <text x="398" y="19" text-anchor="end" font-size="10.5" fill="#6b7280">Expand ↔ · Collapse</text>
+
+    <!-- Embedded PDF / YouTube Preview Bar -->
+    <rect x="0" y="44" width="400" height="54" rx="10" fill="#111827" />
+    <text x="16" y="68" font-size="12" font-weight="600" fill="#ffffff">▶  Native YouTube Player &amp; Page-Accurate PDF</text>
+    <text x="16" y="86" font-size="10.5" fill="#9ca3af">Expand to 60% or 100% anytime · Tap citations to jump</text>
+    <rect x="332" y="57" width="54" height="24" rx="6" fill="#1f2937" stroke="#374151" />
+    <text x="359" y="73" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#a7f3d0">p. 3</text>
+
+    <!-- Strict Non-Verbose Agent Prompt -->
+    <text x="0" y="126" font-size="12.5" font-weight="600" fill="#111827">Ready. Choose a format chip (≤ 3 turns):</text>
+
+    <!-- Clickable Template Format Chips -->
+    <g transform="translate(0, 140)" font-size="11" font-weight="500">
+      <rect x="0" y="0" width="76" height="28" rx="7" fill="#ffffff" stroke="#d1d5db" />
+      <text x="38" y="18" text-anchor="middle" fill="#374151">Bullets</text>
+
+      <rect x="84" y="0" width="72" height="28" rx="7" fill="#111827" />
+      <text x="120" y="18" text-anchor="middle" fill="#ffffff" font-weight="600">Table</text>
+
+      <rect x="164" y="0" width="82" height="28" rx="7" fill="#ffffff" stroke="#d1d5db" />
+      <text x="205" y="18" text-anchor="middle" fill="#374151">Diagram</text>
+
+      <rect x="254" y="0" width="104" height="28" rx="7" fill="#ffffff" stroke="#d1d5db" />
+      <text x="306" y="18" text-anchor="middle" fill="#374151">Step-by-Step</text>
+
+      <rect x="0" y="36" width="68" height="28" rx="7" fill="#ffffff" stroke="#d1d5db" />
+      <text x="34" y="54" text-anchor="middle" fill="#374151">Tasks</text>
+
+      <rect x="76" y="36" width="102" height="28" rx="7" fill="#ffffff" stroke="#d1d5db" />
+      <text x="127" y="54" text-anchor="middle" fill="#374151">Quick Check</text>
+
+      <rect x="186" y="36" width="112" height="28" rx="7" fill="#ffffff" stroke="#d1d5db" />
+      <text x="242" y="54" text-anchor="middle" fill="#374151">Syllabus Dates</text>
+
+      <rect x="306" y="36" width="74" height="28" rx="7" fill="#ffffff" stroke="#d1d5db" />
+      <text x="343" y="54" text-anchor="middle" fill="#374151">Audio</text>
+    </g>
+
+    <!-- Live Lecture Focus Rescue Mini Card -->
+    <rect x="0" y="226" width="400" height="122" rx="10" fill="#fffbeb" stroke="#fde68a" />
+    <circle cx="20" cy="248" r="5" fill="#dc2626" />
+    <text x="32" y="252" font-size="11.5" font-weight="700" fill="#92400e">Live Recorder · ADHD “I Lost Track” / 聞き逃した</text>
+    <text x="384" y="252" text-anchor="end" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#b45309">14:22</text>
+    <text x="16" y="278" font-size="11.5" fill="#78350f">Instant 2-sentence private catch-up recap on-device</text>
+    <text x="16" y="298" font-size="11.5" fill="#78350f">whenever attention drifts — offline audio saved locally.</text>
+    <rect x="16" y="312" width="118" height="24" rx="6" fill="#ffffff" stroke="#fde68a" />
+    <text x="75" y="328" text-anchor="middle" font-size="10.5" font-weight="600" fill="#92400e">en-US &amp; ja-JP STT</text>
+
+    <!-- Chat Input Bar -->
+    <rect x="0" y="370" width="400" height="42" rx="10" fill="#ffffff" stroke="#d1d5db" />
+    <text x="14" y="395" font-size="11.5" fill="#9ca3af">Ask a brief follow-up or pick a chip…</text>
+    <rect x="362" y="377" width="30" height="28" rx="7" fill="#111827" />
+    <text x="377" y="395" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">→</text>
+  </g>
+
+  <!-- ===================== RIGHT OUTPUT CANVAS (62%) ===================== -->
+  <rect x="465" y="69" width="706" height="446" fill="#f9fafb" />
+  <g transform="translate(490, 84)" font-family="Inter, Segoe UI, sans-serif">
+    <!-- Canvas Tabs & Export Bar -->
+    <g font-size="11" font-weight="600">
+      <rect x="0" y="0" width="74" height="28" rx="7" fill="#111827" />
+      <text x="37" y="18" text-anchor="middle" fill="#ffffff">Table</text>
+
+      <rect x="82" y="0" width="102" height="28" rx="7" fill="#ffffff" stroke="#d1d5db" />
+      <text x="133" y="18" text-anchor="middle" fill="#4b5563" font-weight="500">Quick Check</text>
+
+      <rect x="192" y="0" width="76" height="28" rx="7" fill="#ffffff" stroke="#d1d5db" />
+      <text x="230" y="18" text-anchor="middle" fill="#4b5563" font-weight="500">Audio</text>
+
+      <rect x="380" y="1" width="112" height="26" rx="13" fill="#ecfdf5" stroke="#a7f3d0" />
+      <text x="436" y="18" text-anchor="middle" fill="#047857" font-size="10.5">Gemini 3.8</text>
+
+      <rect x="500" y="0" width="90" height="28" rx="7" fill="#ffffff" stroke="#d1d5db" />
+      <text x="545" y="18" text-anchor="middle" fill="#374151">Export ▾</text>
+
+      <rect x="598" y="0" width="58" height="28" rx="7" fill="#ffffff" stroke="#d1d5db" />
+      <text x="627" y="18" text-anchor="middle" fill="#374151">Full</text>
+    </g>
+
+    <!-- Structured Output Card with Clickable Source Citations -->
+    <rect x="0" y="44" width="656" height="252" rx="12" fill="#ffffff" stroke="#e5e7eb" />
+    <text x="20" y="74" font-size="15" font-weight="700" fill="#111827">Reaction Mechanisms — Compact Comparison</text>
+    <text x="20" y="94" font-size="11.5" fill="#6b7280">Every row links back to its exact PDF page or video timestamp to eliminate hallucination anxiety.</text>
+
+    <!-- Table Header -->
+    <rect x="20" y="112" width="616" height="32" rx="6" fill="#f9fafb" stroke="#e5e7eb" />
+    <text x="34" y="132" font-size="11" font-weight="600" fill="#6b7280">MECHANISM</text>
+    <text x="176" y="132" font-size="11" font-weight="600" fill="#6b7280">CORE STEP (≤ 10 WORDS)</text>
+    <text x="546" y="132" font-size="11" font-weight="600" fill="#6b7280">SOURCE</text>
+
+    <!-- Row 1 -->
+    <line x1="20" y1="186" x2="636" y2="186" stroke="#f3f4f6" />
+    <text x="34" y="170" font-size="12" font-weight="600" fill="#111827">SN1 Substitution</text>
+    <text x="176" y="170" font-size="12" fill="#374151">Two-step pathway via planar carbocation intermediate.</text>
+    <rect x="544" y="154" width="76" height="22" rx="5" fill="#f3f4f6" stroke="#d1d5db" />
+    <text x="582" y="169" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" font-weight="600" fill="#111827">§ p. 3</text>
+
+    <!-- Row 2 -->
+    <line x1="20" y1="230" x2="636" y2="230" stroke="#f3f4f6" />
+    <text x="34" y="214" font-size="12" font-weight="600" fill="#111827">SN2 Substitution</text>
+    <text x="176" y="214" font-size="12" fill="#374151">Single concerted backside attack with inversion.</text>
+    <rect x="544" y="198" width="76" height="22" rx="5" fill="#f3f4f6" stroke="#d1d5db" />
+    <text x="582" y="213" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" font-weight="600" fill="#111827">§ p. 5</text>
+
+    <!-- Row 3 -->
+    <text x="34" y="258" font-size="12" font-weight="600" fill="#111827">E2 Elimination</text>
+    <text x="176" y="258" font-size="12" fill="#374151">Strong base removes beta-proton; alkene forms.</text>
+    <rect x="544" y="242" width="76" height="22" rx="5" fill="#f3f4f6" stroke="#d1d5db" />
+    <text x="582" y="257" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" font-weight="600" fill="#111827">▶ 07:45</text>
+
+    <!-- Bottom Dual Cards: Quick Check + Universal Export -->
+    <rect x="0" y="312" width="320" height="100" rx="10" fill="#ffffff" stroke="#e5e7eb" />
+    <text x="16" y="336" font-size="12" font-weight="700" fill="#111827">Low-Stress Active Recall</text>
+    <text x="16" y="358" font-size="11" fill="#4b5563">3 calm self-check prompts with gentle hints.</text>
+    <text x="16" y="376" font-size="11" fill="#4b5563">Zero scores, zero red X marks, zero streak guilt.</text>
+    <rect x="16" y="384" width="134" height="18" rx="4" fill="#ecfdf5" />
+    <text x="83" y="396" text-anchor="middle" font-size="9.5" font-weight="600" fill="#047857">Cognitive Load Safe</text>
+
+    <rect x="336" y="312" width="320" height="100" rx="10" fill="#ffffff" stroke="#e5e7eb" />
+    <text x="352" y="336" font-size="12" font-weight="700" fill="#111827">1-Click Universal Export &amp; Calendar</text>
+    <text x="352" y="358" font-size="11" fill="#4b5563">Export notes or syllabus micro-steps directly:</text>
+    <g transform="translate(352, 370)" font-size="10" font-weight="600">
+      <rect x="0" y="0" width="66" height="24" rx="6" fill="#f9fafb" stroke="#d1d5db" />
+      <text x="33" y="15.5" text-anchor="middle" fill="#111827">Notion</text>
+      <rect x="72" y="0" width="66" height="24" rx="6" fill="#f9fafb" stroke="#d1d5db" />
+      <text x="105" y="15.5" text-anchor="middle" fill="#111827">Docs</text>
+      <rect x="144" y="0" width="62" height="24" rx="6" fill="#f9fafb" stroke="#d1d5db" />
+      <text x="175" y="15.5" text-anchor="middle" fill="#111827">Anki</text>
+      <rect x="212" y="0" width="76" height="24" rx="6" fill="#f9fafb" stroke="#d1d5db" />
+      <text x="250" y="15.5" text-anchor="middle" fill="#111827">.ics / PDF</text>
+    </g>
+  </g>
+</svg>

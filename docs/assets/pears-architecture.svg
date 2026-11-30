@@ -1,0 +1,84 @@
+<svg viewBox="0 0 1200 390" width="1200" height="390" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#6b7280" />
+    </marker>
+  </defs>
+
+  <rect x="2" y="2" width="1196" height="386" rx="18" fill="#ffffff" stroke="#e5e7eb" stroke-width="2" />
+
+  <!-- Column 1: Client Platforms -->
+  <rect x="24" y="24" width="270" height="342" rx="14" fill="#f9fafb" stroke="#e5e7eb" />
+  <text x="44" y="54" font-family="Inter, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#6b7280" letter-spacing="1">CLIENT PLATFORMS</text>
+
+  <g font-family="Inter, Segoe UI, sans-serif">
+    <rect x="42" y="72" width="234" height="82" rx="10" fill="#ffffff" stroke="#d1d5db" />
+    <text x="56" y="99" font-size="13.5" font-weight="700" fill="#111827">Pears Web (Next.js 15)</text>
+    <text x="56" y="119" font-size="11" fill="#6b7280">PWA · IndexedDB · MediaRecorder</text>
+    <text x="56" y="138" font-size="11" font-weight="600" fill="#047857">EN / 日本語 + BIZ UDPGothic UD</text>
+
+    <rect x="42" y="168" width="234" height="82" rx="10" fill="#ffffff" stroke="#d1d5db" />
+    <text x="56" y="195" font-size="13.5" font-weight="700" fill="#111827">Pears Extension (MV3)</text>
+    <text x="56" y="215" font-size="11" fill="#6b7280">Chrome Side Panel · 1-Click Capture</text>
+    <text x="56" y="234" font-size="11" font-weight="600" fill="#047857">Chrome Built-in Gemini Nano</text>
+
+    <rect x="42" y="264" width="234" height="84" rx="10" fill="#ffffff" stroke="#d1d5db" />
+    <text x="56" y="291" font-size="13.5" font-weight="700" fill="#111827">Pears Android (Kotlin)</text>
+    <text x="56" y="311" font-size="11" fill="#6b7280">Jetpack Compose · Room · API 26+</text>
+    <text x="56" y="330" font-size="11" font-weight="600" fill="#047857">ML Kit GenAI Prompt (Nano 4)</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="294" y1="195" x2="346" y2="195" stroke="#6b7280" stroke-width="2" marker-end="url(#arr)" />
+
+  <!-- Column 2: Hybrid Router & Agent Harness -->
+  <rect x="354" y="24" width="316" height="342" rx="14" fill="#ffffff" stroke="#111827" stroke-width="1.6" />
+  <text x="374" y="54" font-family="Inter, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#111827" letter-spacing="0.8">HYBRID ROUTER &amp; AGENT HARNESS</text>
+
+  <g font-family="Inter, Segoe UI, sans-serif">
+    <rect x="372" y="72" width="280" height="82" rx="10" fill="#ecfdf5" stroke="#a7f3d0" />
+    <text x="388" y="98" font-size="13" font-weight="700" fill="#047857">Tier 1 · On-Device First</text>
+    <text x="388" y="118" font-size="11.5" fill="#065f46">Gemini Nano (&lt; 3,500 tokens)</text>
+    <text x="388" y="137" font-size="11" fill="#065f46">Offline · Private · Zero Cloud Cost</text>
+
+    <rect x="372" y="168" width="280" height="82" rx="10" fill="#eff6ff" stroke="#bfdbfe" />
+    <text x="388" y="194" font-size="13" font-weight="700" fill="#1d4ed8">Tier 2 · Firebase AI Logic SDK</text>
+    <text x="388" y="214" font-size="11.5" fill="#1e40af">PREFER_ON_DEVICE + Remote Config</text>
+    <text x="388" y="233" font-size="11" fill="#1e40af">App Check Limited-Use Replay Tokens</text>
+
+    <rect x="372" y="264" width="280" height="84" rx="10" fill="#f9fafb" stroke="#e5e7eb" />
+    <text x="388" y="290" font-size="13" font-weight="700" fill="#111827">11 Zod-Validated Format Tools</text>
+    <text x="388" y="310" font-size="11.5" fill="#4b5563">Bullets · Table · Diagram · Steps · Tasks</text>
+    <text x="388" y="329" font-size="11.5" fill="#4b5563">Citations · Syllabus · Recall · TTS (EN/JA)</text>
+  </g>
+
+  <!-- Arrows 2 -> 3 -->
+  <line x1="670" y1="128" x2="722" y2="128" stroke="#6b7280" stroke-width="2" marker-end="url(#arr)" />
+  <line x1="670" y1="286" x2="722" y2="286" stroke="#6b7280" stroke-width="2" marker-end="url(#arr)" />
+
+  <!-- Column 3: Google Cloud & Firebase -->
+  <rect x="730" y="24" width="446" height="342" rx="14" fill="#f9fafb" stroke="#e5e7eb" />
+  <text x="750" y="54" font-family="Inter, Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#6b7280" letter-spacing="0.8">GOOGLE CLOUD &amp; FIREBASE (pears-learning)</text>
+
+  <g font-family="Inter, Segoe UI, sans-serif">
+    <rect x="748" y="72" width="410" height="120" rx="10" fill="#111827" />
+    <text x="766" y="99" font-size="13.5" font-weight="700" fill="#ffffff">Tier 3 · Vertex AI Gemini Cloud Escalation</text>
+    <text x="766" y="122" font-size="11.5" fill="#d1d5db">• gemini-3.8-flash — Long PDFs, YouTube video, Yasashii Nihongo</text>
+    <text x="766" y="143" font-size="11.5" fill="#d1d5db">• gemini-4-hydrogen — Visual explainers &amp; deep STEM reasoning</text>
+    <text x="766" y="164" font-size="11.5" fill="#d1d5db">• gemini-3.8-flash-lite-tts / 3.8-flash-tts — 24 kHz en-US / ja-JP</text>
+
+    <rect x="748" y="208" width="198" height="140" rx="10" fill="#ffffff" stroke="#d1d5db" />
+    <text x="762" y="234" font-size="13" font-weight="700" fill="#111827">Ingestion &amp; Security</text>
+    <text x="762" y="256" font-size="11" fill="#4b5563">• 2-Tier PDF (unpdf + OCR)</text>
+    <text x="762" y="276" font-size="11" fill="#4b5563">• YouTube Captions + Video</text>
+    <text x="762" y="296" font-size="11" fill="#4b5563">• Firebase Auth (Email/Google)</text>
+    <text x="762" y="316" font-size="11" fill="#4b5563">• Owner-Only Firestore Rules</text>
+
+    <rect x="960" y="208" width="198" height="140" rx="10" fill="#ffffff" stroke="#d1d5db" />
+    <text x="974" y="234" font-size="13" font-weight="700" fill="#111827">Persistence &amp; Ops</text>
+    <text x="974" y="256" font-size="11" fill="#4b5563">• Cloud Firestore (nam5)</text>
+    <text x="974" y="276" font-size="11" fill="#4b5563">• Local IndexedDB v2 Blobs</text>
+    <text x="974" y="296" font-size="11" fill="#4b5563">• Remote Config Model Flags</text>
+    <text x="974" y="316" font-size="11" fill="#4b5563">• Cloud Run Auto-Scaling</text>
+  </g>
+</svg>

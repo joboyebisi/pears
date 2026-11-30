@@ -1,15 +1,18 @@
 # Pears — Product Requirements Document (PRD)
 
-**Document Version:** 1.0  
-**Date:** November 24, 2026  
-**Product Name:** Pears  
+**Document Version:** 2.0 *(Web + Mobile Connected Release)*  
+**Date:** November 30, 2026  
+**Official Research Project:** *Engineering Inclusion: How AI can Deliver Meaningful Support for Neurodivergent Students in STEM Education*  
+**Funder:** The Royal Academy of Engineering  
+**Consortium Partners:** University of Plymouth · The Open University · Pye Interactive Limited *(Job Oyebisi, Founder)* · University of the Ryukyus *(Japan)* · TECwomen CIC  
+**Product Name:** **Pears** *(Pairs + Peer + Digestible Form · **P**ersonalised, **E**xplainable, **A**ccessible **R**epresentations & **S**upport)*  
 **Platforms:**
-- **Pears Web** — Next.js App Router PWA (Chrome, Edge, Safari, Firefox), initially deployed on Google Cloud Run / Firebase App Hosting assigned URL
-- **Pears Extension** — Manifest V3 Chrome Extension (Side Panel + 1-Click Page/YouTube/PDF Capture + On-Device Nano Quick Summary + Open in Workspace)
-- **Pears Android** — Native Kotlin + Jetpack Compose (`app.pears.android`, API 26+, Gemini Nano 4)  
-**Base Reference Repository:** [`joboyebisi/chatpye-dev`](https://github.com/joboyebisi/chatpye-dev) *(all new Pears files, headers, metadata, and copyrights dated **November 2026 / © 2026 Pears** — zero legacy dates carried over from `chatpye-dev` or UI mockups)*  
-**AI Architecture:** Firebase AI Logic Hybrid Inference SDK (On-Device Gemini Nano 4 / Chrome Built-in AI + Cloud Gemini Fallback + Gemini 3.8 TTS)  
-**Status:** Approved — Provisioning & Phase 0 Active
+- **Pears Web** — Next.js 15 App Router PWA (`apps/web`), live on Google Cloud Run (`https://pears-web-100628703692.us-central1.run.app`, direct Japanese URL `/?lang=ja`)
+- **Pears Extension** — Manifest V3 Chrome Extension (`apps/extension`) with Side Panel + 1-Click Capture + On-Device Nano Quick Summary
+- **Pears Android** — Native Kotlin + Jetpack Compose (`apps/android`, package `app.pears.android`, API 26+, Gemini Nano 4 + Bidirectional Firestore Sync + Native Share Sheet)  
+**AI Architecture:** 3-Tier Hybrid Inference (On-Device Gemini Nano 4 / Chrome Built-in AI → Firebase AI Logic → Cloud Run Vertex AI `gemini-3.8-flash` / `gemini-4-hydrogen` / `gemini-3.8-flash-lite-tts` / `gemini-3.8-flash-tts`)  
+**Repository:** `https://github.com/joboyebisi/pears.git`  
+**Status:** Production Prototype Live (`pears-learning`) — Web, Extension, & Connected Mobile Active
 
 ---
 
@@ -560,4 +563,50 @@ To sell and deploy **Pears** across universities (US Disability Support Services
 - **Gentle Spaced-Repetition Active Recall:** One optional chip (`Quick Check`) turns any saved note into 3 low-stress flashcard prompts with zero streak shaming or noisy XP popups.
 - **Export Anywhere:** One-click export to **Notion, Google Docs, Anki deck (`.apkg`/CSV), Markdown, Clean Print/PDF, and WAV Audio**.
 - **Privacy-Preserving University Admin Portal (`/institution` — Invisible to Students):** Seat provisioning, aggregate anonymized adoption/accessibility-mode metrics (never exposing individual student notes or disability disclosures), budget caps, and custom SSO/LMS configuration.
+
+---
+
+## 15. Flagship Differentiator & Delivered v2.0 Updates (Web + Mobile Connected Experience)
+
+### 15.1 Delivered Platform Capabilities (Verified November 2026)
+
+Since v1.0, the following production systems have been implemented and verified across Web (`apps/web`), Chrome Extension (`apps/extension`), and Mobile (`apps/android`):
+
+1. **Zero-Clutter Capture Landing & Two-Panel Collapsible/Expandable Workspace (`38% / 62%`):**
+   - `/` is the calm capture surface (*"What are we learning today?"* / *「今日は何を学びますか？」*).
+   - Inside `/app/workspace/[resourceId]`, the Left Panel (`38%`, expandable to `60%` / `100%`) hosts both the strict non-verbose chip agent (`<= 28 words` / `<= 70文字`, `<= 3` turns) AND native embedded YouTube video / PDF reading; the Right Canvas (`62%`, expandable to `100%`) renders 11 Zod-validated output formats.
+2. **2-Tier Page-Accurate PDF & Multimodal YouTube Ingestion:**
+   - `POST /api/ingest/pdf`: Tier 1 server-side `unpdf` (Mozilla `pdf.js`) extracts CJK-safe `[Page N]` text from compressed PDFs up to 25 MB; Tier 2 automatically escalates scanned or equation-heavy PDFs to Vertex AI `gemini-3.8-flash` multimodal OCR.
+   - `POST /api/ingest/youtube`: Fast caption extraction with automatic `gemini-3.8-flash` direct YouTube video analysis fallback emitting `[MM:SS]` timestamps.
+3. **Source-Grounded Citations, Course Folders, Syllabus Calendar, Low-Stress Recall, & Universal Export:**
+   - Clickable `§ p. N` and `▶ MM:SS` citation pills seek the embedded PDF/YouTube/audio viewer directly.
+   - Quiet Course Folders (`BIO 101`, `COMP 204`) + 1-click Syllabus upload extracting weekly micro-steps into `.ics` and Google Calendar.
+   - Low-stress `Quick Check` (3 calm recall prompts, zero scores/streaks) + Universal Export (`Notion / Markdown`, `Google Docs`, `Anki .csv`, `Clean Print / PDF`).
+4. **Native Bilingual English & Japanese (`EN | 日本語`) — University of the Ryukyus Ready:**
+   - Quiet `EN | 日本語` switcher in Navbar, Workspace, and Android Top Bar + direct shareable URL `/?lang=ja`.
+   - **BIZ UDPGothic** (Morisawa Universal Design Japanese dyslexia font), **やさしい日本語 (Yasashii Nihongo) + Furigana** mode, **University STEM bilingual terms** (`固有値 (eigenvalue)`), **Cross-Lingual Study Mode** (English STEM PDF/video → native Japanese output), native **`ja-JP` Gemini 3.8 TTS**, and **`ja-JP` live lecture speech recognition**.
+
+### 15.2 Research-Backed Killer Feature: Pears Learning Passport & Connected Cross-Device Continuity
+
+Higher-education STEM neurodiversity research consistently documents the **"STEM Retention Paradox"** and **"accommodation fatigue"**: neurodivergent students enroll in STEM at equal or higher rates than neurotypical peers but drop out at disproportionate rates because they must repeatedly disclose diagnoses and negotiate adjustments across multiple lecturers and lab modules each term — while STEM faculty lack actionable insight into *where* lectures trigger working-memory overload.
+
+**Pears Learning Passport & Connected Continuity** solves both sides in one quiet, connected workflow across **Web (`/app/passport`)** and **Android (`Passport` tab)**:
+
+| Stakeholder | What Pears Delivers | Privacy & Inclusion Guarantee |
+|---|---|---|
+| **Neurodivergent STEM Students (Web + Android)** | **1. Zero-Diagnosis Digital Learning Passport:** Auto-synthesized from the student's real Pears sensory settings (`Warm Paper`, `Lexend` / `BIZ UDPGothic`, reading level, audio pacing) and top-used formats (*Step-by-Step*, *Tables*, *Bullets*), plus toggleable classroom/lab preferences (*share slides 24h ahead*, *private recording*, *structured lab sheets*, *milestone deadlines*). Exports in 1 click as a **Printable Lecturer Card (EN / 日本語)**, copyable email note, or Android Share Sheet card.<br>**2. Seamless Phone ↔ Laptop Continuity:** Record a lecture and tap **"I Lost Track / 聞き逃した"** on Android in the lecture hall → the note, course tag, and timestamped **Cognitive Friction Moments** sync via Cloud Firestore (`/users/{uid}/notes`) straight to Pears Web for immediate desk review. | **Zero medical diagnosis disclosed.** Student owns and toggles every line item; stored exclusively under `/users/{uid}/passport/profile`. |
+| **STEM Lecturers & Disability Support Officers** | **Actionable, 1-Page Reasonable-Adjustment Summary:** Replaces bureaucratic 8-page clinical letters with concrete, immediately usable classroom & lab practices (*what actually helps this student succeed*). | Strictly student-shared; no raw student notes or recordings exposed. |
+| **University Leaders & Royal Academy of Engineering Research Consortium** | **Opt-In Stakeholder & Cohort Friction Insights:** Aggregated view of **Format Effectiveness** (which formats unlocked understanding) and **Cognitive Friction Clusters** (when `"I Lost Track"` spikes during STEM lectures), with 1-click **Zero-PII Research CSV Export** for empirical evaluation (NASA-TLX, task-initiation latency, retention). | Strictly opt-in (`shareAnonymizedInsights`), zero PII, zero individual disability tags. |
+
+### 15.3 Connected Mobile Architecture Specification (`apps/android`)
+
+To ensure parity and genuine Web ↔ Mobile continuity:
+- **Design System Parity:** Custom geometric Compose `PearsLogoMark()` (zero star/sparkle icons), Material 3 rounded vector icons, Crisp Light / Warm Paper / Calm Dark sensory themes, and bilingual `EN | 日本語` switcher.
+- **4-Tab Connected Navigation:**
+  1. **Capture & Live Record:** Paste/text/URL capture + Live Lecture Recorder with elapsed timer, course tag selector, and 1-tap **"I Lost Track / 聞き逃した"** ADHD focus-rescue powered by on-device Gemini Nano 4.
+  2. **Workspace:** 6 format chips (`Bullets`, `Table`, `Step-by-Step`, `Tasks`, `Quick Check`, `Audio TTS`) with honest `On-Device · Gemini Nano 4` vs `Cloud · Gemini 3.8` badge and `en-US` / `ja-JP` streaming 24 kHz PCM `AudioTrack` playback.
+  3. **Notes Vault:** Room SQLite offline-first store merged bidirectionally with Cloud Firestore (`/users/{uid}/notes`), showing device origin badges (`Phone` vs `Web`) and friction-marker counts.
+  4. **Learning Passport:** Real-time Firestore-synced Digital Learning Passport (`/users/{uid}/passport/profile`) with 1-tap Android native Share Sheet (`Intent.ACTION_SEND`) to share the diagnosis-free support card with any lecturer or disability advisor.
+- **Unified Firestore Sync Contract (`/users/{uid}/...`):** Both Web (`apps/web/src/app/api/notes`, `/api/passport`, `/api/workspaces/[id]`) and Android (`PearsCloudSyncRepository.kt`) read/write identical owner-isolated Firestore paths governed by `firestore.rules`.
+
 

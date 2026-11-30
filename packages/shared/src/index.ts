@@ -112,6 +112,7 @@ export const LocalNoteSchema = z.object({
   title: z.string().min(1).max(200),
   sourceType: z.enum(SOURCE_TYPES),
   courseTag: z.string().max(60).optional().default('General'),
+  capturedOn: z.enum(['web', 'android', 'extension']).optional().default('web'),
   sourceUrl: z.string().max(2000).optional().default(''),
   durationSeconds: z.number().min(0).optional().default(0),
   transcriptText: z.string().default(''),
@@ -129,6 +130,48 @@ export const LocalNoteSchema = z.object({
 });
 
 export type LocalNote = z.infer<typeof LocalNoteSchema>;
+
+// ============================================================================
+// Pears Learning Passport (Zero-Diagnosis, Student-Owned Reasonable Adjustments)
+// Synced bidirectionally across Web (/app/passport) & Android (Passport tab).
+// ============================================================================
+
+export const PASSPORT_ADJUSTMENT_IDS = [
+  'slides_ahead',
+  'private_audio_recording',
+  'structured_lab_steps',
+  'captions_and_transcripts',
+  'milestone_deadlines',
+  'concise_written_instructions',
+  'quiet_low_glare_seating',
+  'alternative_oral_or_visual_check',
+] as const;
+
+export type PassportAdjustmentId = (typeof PASSPORT_ADJUSTMENT_IDS)[number];
+
+export const LearningPassportSchema = z.object({
+  studentLabel: z.string().max(80).default(''),
+  institution: z.string().max(120).default(''),
+  courses: z.array(z.string().max(40)).max(12).default([]),
+  preferredFormats: z.array(z.enum(OUTPUT_FORMATS)).max(6).default(['steps', 'table', 'bullets']),
+  adjustments: z
+    .array(z.enum(PASSPORT_ADJUSTMENT_IDS))
+    .max(12)
+    .default([
+      'slides_ahead',
+      'private_audio_recording',
+      'structured_lab_steps',
+      'concise_written_instructions',
+    ]),
+  preferredCommunication: z.enum(['written_concise', 'visual_checklist', 'audio_or_chat']).default('written_concise'),
+  customNote: z.string().max(400).default(''),
+  shareAnonymizedInsights: z.boolean().default(true),
+  updatedAt: z.string().default(() => new Date().toISOString()),
+});
+
+export type LearningPassport = z.infer<typeof LearningPassportSchema>;
+
+export const DEFAULT_LEARNING_PASSPORT: LearningPassport = LearningPassportSchema.parse({});
 
 // ============================================================================
 // Structured Multi-Format Artifact Payloads (with Source-Grounded Citations)

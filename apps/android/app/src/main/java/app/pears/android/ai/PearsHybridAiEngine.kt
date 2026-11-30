@@ -181,18 +181,19 @@ class PearsHybridAiEngine {
     /**
      * Streams calm spoken study walkthroughs directly to Android AudioTrack using Gemini 3.8 TTS
      * (`gemini-3.8-flash-lite-tts` / `gemini-3.8-flash-tts`), passing verbatim text and SpeechMetadata.
-     * Omits unsupported sampling parameters (temperature, topP, topK, systemInstruction).
+     * Supports both en-US and ja-JP native voices. Omits unsupported sampling parameters.
      */
     suspend fun streamCalmAudioWalkthrough(
         verbatimText: String,
         voiceName: String = Firebase.remoteConfig.getString("ai_tts_default_voice").ifBlank { "Vindemiatrix" },
-        style: String = "calm, clear, unhurried study tutor"
+        style: String = "calm, clear, unhurried study tutor",
+        languageCode: String = "en-US"
     ) {
         val ttsConfig = generationConfig {
             responseModalities = listOf(ResponseModality.AUDIO)
             speechConfig = SpeechConfig(
                 voice = Voice(voiceName),
-                languageCode = "en-US"
+                languageCode = languageCode
             )
         }
 
