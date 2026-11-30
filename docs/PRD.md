@@ -672,6 +672,13 @@ Rather than relying on high-false-positive AI text detectors (which disproportio
 - **Granular Opt-In Sharing:** Before submitting, students explicitly inspect and toggle which signals to attach (`AI Policy Log`, `Active Time & Sessions`, `Typed vs. Paste Summary`, `Revision Timeline Replay`), and `/api/courses/[courseId]/submissions` strips any unshared fields server-side before saving.
 - **Lecturer Verification View (`ProvenanceReceiptCard`):** Displays the Verified Policy Badge, Typed-vs.-Pasted bar, AI event log, SHA-256 receipt hash, and an interactive **Revision Timeline Scrubber & Play/Pause Replay**.
 
+### 17.5 Self-Service Student Adaptation & Open-Source Workspace Docs (Non-Pears Lecturer Parity)
+- **Landing Page Self-Service Chips (`CaptureHome`):** Students whose lecturers are not yet using Pears can click **`Adapt a PDF / Lecture Slides`** directly on the landing page to parse any PDF into their preferred format immediately, or click **`Write Doc with Provenance`** to open the calm writing studio in 1 click.
+- **Open-Source Tiptap / ProseMirror Document Studio (`WorkspaceDocEditor`):** Integrated non-disruptively inside `/app/workspace/[resourceId]` via a clean `Write Doc` toggle so students can read adapted slides/notes on the Left while writing formatted essays, lab reports, or code blocks on the Right — with an opt-in **Independent Mode (`No AI` Lock)** that pauses AI tools in the workspace while preserving all sensory aids.
+- **Universal Lecturer Verification Dossier (`/verify/[shareId]`):** Students can share their document + selected granular provenance signals with **any** lecturer (no Pears account required) via a read-only verification URL (`/verify/[shareId]`, backed by `/api/docs/share` + server-sanitized HTML & privacy-filtered provenance), a Word-compatible `.doc` export with provenance certificate, or a clean Print/PDF certificate.
+- **Android Mobile Parity (`MainActivity.kt`):** Mirrors the full experience with native `OpenDocument` PDF adaptation chip, `A+` Compose density text scaling, and a calm `Write Doc (Provenance)` mode with `No AI` lock, active timer, typed ratio, SHA-256 verification digest, and native Share Sheet export.
+
+
 
 
 

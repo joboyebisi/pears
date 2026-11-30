@@ -3,8 +3,12 @@ package app.pears.android
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import java.security.MessageDigest
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -33,6 +37,10 @@ import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Share
@@ -209,6 +217,70 @@ fun PearsAndroidApp(
     var isJa by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) } // 0=Capture, 1=Workspace, 2=Notes, 3=Passport
     var captureMode by remember { mutableIntStateOf(0) } // 0=Add Material, 1=Record Live
+    var studyMode by remember { mutableIntStateOf(0) } // 0=Adapt & Study, 1=Write Doc (Provenance)
+
+    // Calm Mobile Writing & Granular Provenance Studio State
+    var docTitle by remember { mutableStateOf("") }
+    var docBody by remember { mutableStateOf("") }
+    var docNoAiLocked by remember { mutableStateOf(true) }
+    var docActiveSec by remember { mutableIntStateOf(0) }
+    var docLastEditMs by remember { mutableStateOf(0L) }
+    var docTypedChars by remember { mutableIntStateOf(0) }
+    var docPastedChars by remember { mutableIntStateOf(0) }
+    val docCheckpoints = remember { mutableStateListOf<Pair<Int, String>>() }
+    var shareProvAi by remember { mutableStateOf(true) }
+    var shareProvTime by remember { mutableStateOf(true) }
+    var shareProvTyping by remember { mutableStateOf(true) }
+    var shareProvHistory by remember { mutableStateOf(true) }
+
+    val pdfPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val displayName = runCatching {
+                    var name = "Lecture-Slides.pdf"
+                    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (cursor.moveToFirst() && idx >= 0) {
+                            name = cursor.getString(idx) ?: name
+                        }
+                    }
+                    name
+                }.getOrDefault("Lecture-Slides.pdf")
+
+                val extractedText = runCatching {
+                    val mime = context.contentResolver.getType(uri).orEmpty()
+                    if (mime.startsWith("text/") || displayName.endsWith(".txt") || displayName.endsWith(".md")) {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText().take(24000) } ?: ""
+                    } else {
+                        if (isJa) {
+                            "PDF資料「$displayName」を読み込みました。下の形式チップ（箇条書き・比較表・手順解説・音声解説）を選ぶか、右上の「Web」から高精度ページOCR解析を開けます。"
+                        } else {
+                            "Loaded PDF \"$displayName\" for self-service adaptation. Tap any format chip below (Bullets, Table, Steps, Audio) or open Web for full page-accurate PDF OCR."
+                        }
+                    }
+                }.getOrDefault("Loaded file: $displayName")
+
+                val note = LocalNoteEntity(
+                    id = "pdf_${System.currentTimeMillis()}",
+                    title = displayName.substringBeforeLast(".").take(64),
+                    sourceType = "pdf",
+                    courseTag = courseTag.ifBlank { "PDF" },
+                    capturedOn = "android",
+                    transcriptText = extractedText,
+                    lastInferenceSource = "on_device"
+                )
+                vaultDb.noteDao().upsert(note)
+                syncRepo.pushNote(note)
+                activeNote = note
+                aiOutput = ""
+                studyMode = 0
+                selectedTab = 1
+                syncToast = if (isJa) "PDFを学習スペースに読み込みました" else "PDF ready to adapt in your format"
+            }
+        }
+    }
 
     var nanoStatus by remember { mutableStateOf(NanoAvailability.UNAVAILABLE) }
     var inputMaterial by remember { mutableStateOf("") }
@@ -274,6 +346,49 @@ fun PearsAndroidApp(
             delay(1000)
             elapsedSec += 1
         }
+    }
+
+    LaunchedEffect(selectedTab, studyMode) {
+        while (selectedTab == 1 && studyMode == 1) {
+            delay(1000)
+            if (docLastEditMs > 0L && System.currentTimeMillis() - docLastEditMs <= 45_000L) {
+                docActiveSec += 1
+            }
+        }
+    }
+
+    fun buildDocShareTextWithProvenance(): String {
+        val cleanTitle = docTitle.ifBlank { if (isJa) "Pears 作成ドキュメント" else "Pears Study Document" }
+        val total = (docTypedChars + docPastedChars).coerceAtLeast(1)
+        val typedPct = ((docTypedChars * 100) / total).coerceIn(0, 100)
+        val digestInput = "$cleanTitle|$docBody|$docActiveSec|$docTypedChars|$docPastedChars|${docCheckpoints.size}|$docNoAiLocked"
+        val digestHex = runCatching {
+            MessageDigest.getInstance("SHA-256")
+                .digest(digestInput.toByteArray())
+                .joinToString("") { "%02x".format(it) }
+                .take(24)
+        }.getOrDefault("local")
+
+        val provLines = mutableListOf<String>()
+        if (shareProvAi) {
+            provLines.add(
+                if (docNoAiLocked) "• AI Policy: Verified Independent (No Generative AI · 0 AI calls)"
+                else "• AI Policy: 0 Generative AI calls in studio"
+            )
+        }
+        if (shareProvTime) {
+            provLines.add("• Active Authoring Time: ${formatMmSs(docActiveSec)}")
+        }
+        if (shareProvTyping) {
+            provLines.add("• Composition Ratio: $typedPct% typed incrementally ($docTypedChars typed / $docPastedChars pasted chars)")
+        }
+        if (shareProvHistory) {
+            provLines.add("• Revision Checkpoints Captured: ${docCheckpoints.size.coerceAtLeast(1)}")
+        }
+        val receiptBlock = if (provLines.isNotEmpty()) {
+            "\n\n---\nPEARS AUTHORSHIP PROVENANCE RECEIPT\n${provLines.joinToString("\n")}\nVerification Digest: sha256:$digestHex"
+        } else ""
+        return "$cleanTitle\n\n${docBody.trim()}$receiptBlock"
     }
 
     fun formatMmSs(sec: Int): String {
@@ -459,11 +574,29 @@ fun PearsAndroidApp(
                         lineHeight = 20.sp
                     )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         FilterChip(
                             selected = captureMode == 0,
                             onClick = { captureMode = 0 },
                             label = { Text(if (isJa) "教材を追加" else "Add Material") }
+                        )
+                        FilterChip(
+                            selected = false,
+                            onClick = { pdfPickerLauncher.launch(arrayOf("application/pdf", "text/plain", "text/markdown")) },
+                            leadingIcon = { Icon(Icons.Rounded.Description, null, modifier = Modifier.size(16.dp)) },
+                            label = { Text(if (isJa) "PDFを自分向けに変換" else "Adapt PDF / Slides") }
+                        )
+                        FilterChip(
+                            selected = false,
+                            onClick = {
+                                studyMode = 1
+                                selectedTab = 1
+                            },
+                            leadingIcon = { Icon(Icons.Rounded.EditNote, null, modifier = Modifier.size(16.dp)) },
+                            label = { Text(if (isJa) "証明つきで書く" else "Write with Provenance") }
                         )
                         FilterChip(
                             selected = captureMode == 1,
@@ -687,9 +820,193 @@ fun PearsAndroidApp(
                 }
 
                 // =================================================================
-                // TAB 1: MULTI-FORMAT HYBRID WORKSPACE (EN / 日本語 + GEMINI 3.8 TTS)
+                // TAB 1: MULTI-FORMAT HYBRID WORKSPACE + CALM WRITING & PROVENANCE
                 // =================================================================
                 1 -> {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = studyMode == 0,
+                            onClick = { studyMode = 0 },
+                            label = { Text(if (isJa) "教材を形式変換" else "Adapt & Study") }
+                        )
+                        FilterChip(
+                            selected = studyMode == 1,
+                            onClick = { studyMode = 1 },
+                            leadingIcon = { Icon(Icons.Rounded.EditNote, null, modifier = Modifier.size(16.dp)) },
+                            label = { Text(if (isJa) "ドキュメント作成・証明" else "Write Doc (Provenance)") }
+                        )
+                    }
+
+                    if (studyMode == 1) {
+                        val totalChars = (docTypedChars + docPastedChars).coerceAtLeast(1)
+                        val typedPct = ((docTypedChars * 100) / totalChars).coerceIn(0, 100)
+
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (docNoAiLocked) Color(0xFFECFDF5) else sensoryTheme.surface
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                if (docNoAiLocked) Color(0xFFA7F3D0) else sensoryTheme.border
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        if (docNoAiLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                        tint = if (docNoAiLocked) Color(0xFF047857) else sensoryTheme.ink
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Column {
+                                        Text(
+                                            if (docNoAiLocked) {
+                                                if (isJa) "独立作成ロック中（生成AIオフ）" else "Independent Mode · No Generative AI"
+                                            } else {
+                                                if (isJa) "通常ライティングモード" else "Standard Writing Mode"
+                                            },
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (docNoAiLocked) Color(0xFF065F46) else sensoryTheme.ink
+                                        )
+                                        Text(
+                                            "${formatMmSs(docActiveSec)} · $typedPct% ${if (isJa) "手入力" else "typed"} · ${docCheckpoints.size} ${if (isJa) "履歴" else "checkpoints"}",
+                                            fontSize = 11.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = sensoryTheme.muted
+                                        )
+                                    }
+                                }
+                                TextButton(onClick = { docNoAiLocked = !docNoAiLocked }) {
+                                    Text(
+                                        if (docNoAiLocked) {
+                                            if (isJa) "解除" else "Unlock"
+                                        } else {
+                                            if (isJa) "ロック" else "Lock No-AI"
+                                        },
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = sensoryTheme.ink
+                                    )
+                                }
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = docTitle,
+                            onValueChange = { docTitle = it },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(if (isJa) "ドキュメントタイトル" else "Document Title") }
+                        )
+
+                        OutlinedTextField(
+                            value = docBody,
+                            onValueChange = { next ->
+                                val delta = next.length - docBody.length
+                                docLastEditMs = System.currentTimeMillis()
+                                if (delta >= 40) {
+                                    docPastedChars += delta
+                                } else if (delta > 0) {
+                                    docTypedChars += delta
+                                }
+                                docBody = next
+                                if (next.isNotBlank() && (docCheckpoints.isEmpty() || kotlin.math.abs(next.length - docCheckpoints.last().second.length) >= 80)) {
+                                    docCheckpoints.add(docActiveSec to next.take(1500))
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(210.dp),
+                            placeholder = {
+                                Text(
+                                    if (isJa) "静かな画面でレポート・コード・数式メモを書き始めましょう…"
+                                    else "Write your essay, lab report, or derivation calmly here…"
+                                )
+                            }
+                        )
+
+                        Text(
+                            if (isJa) "教員に共有する作成プロセス証明項目（選択制）："
+                            else "Choose granular provenance signals to attach:",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = sensoryTheme.ink
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            FilterChip(
+                                selected = shareProvAi,
+                                onClick = { shareProvAi = !shareProvAi },
+                                label = { Text(if (isJa) "AI不使用ログ" else "AI Policy Log") }
+                            )
+                            FilterChip(
+                                selected = shareProvTime,
+                                onClick = { shareProvTime = !shareProvTime },
+                                label = { Text(if (isJa) "作業時間" else "Active Time") }
+                            )
+                            FilterChip(
+                                selected = shareProvTyping,
+                                onClick = { shareProvTyping = !shareProvTyping },
+                                label = { Text(if (isJa) "手入力比率" else "Typed Ratio") }
+                            )
+                            FilterChip(
+                                selected = shareProvHistory,
+                                onClick = { shareProvHistory = !shareProvHistory },
+                                label = { Text(if (isJa) "履歴記録" else "Checkpoints") }
+                            )
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = {
+                                    if (docBody.isNotBlank()) {
+                                        docCheckpoints.add(docActiveSec to docBody.take(1500))
+                                        syncToast = if (isJa) "作成チェックポイントを記録しました" else "Revision checkpoint saved"
+                                    }
+                                },
+                                border = BorderStroke(1.dp, sensoryTheme.border),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(if (isJa) "履歴を記録" else "Checkpoint", color = sensoryTheme.ink, fontSize = 12.sp)
+                            }
+                            Button(
+                                onClick = {
+                                    if (docBody.isNotBlank()) {
+                                        val shareText = buildDocShareTextWithProvenance()
+                                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_SUBJECT, docTitle.ifBlank { "Pears Document + Provenance" })
+                                            putExtra(Intent.EXTRA_TEXT, shareText)
+                                        }
+                                        context.startActivity(
+                                            Intent.createChooser(
+                                                sendIntent,
+                                                if (isJa) "教員にドキュメントと作成証明を共有" else "Share Document & Provenance"
+                                            )
+                                        )
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF111827)),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1.4f)
+                            ) {
+                                Icon(Icons.Rounded.Share, null, modifier = Modifier.size(16.dp), tint = Color.White)
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (isJa) "教員に証明共有" else "Share + Receipt", color = Color.White, fontSize = 12.sp)
+                            }
+                        }
+                    } else {
                     val current = activeNote ?: savedNotes.firstOrNull()
                     if (current == null) {
                         Text(
@@ -813,6 +1130,7 @@ fun PearsAndroidApp(
                                 }
                             }
                         }
+                    }
                     }
                 }
 

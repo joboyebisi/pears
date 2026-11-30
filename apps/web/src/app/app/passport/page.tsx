@@ -333,9 +333,6 @@ export default function PassportPage() {
             </div>
 
             {tab === 'passport' ? (
-              /* ============================================================ */
-              /* MAIN HERO: ELEVATED SHAREABLE 1-PAGE LEARNING PASSPORT CARD  */
-              /* ============================================================ */
               <article className="overflow-hidden rounded-3xl border border-gray-200 bg-white text-gray-900 shadow-lg print:rounded-none print:border-gray-300 print:shadow-none">
                 {/* Editorial Top Accent Strip */}
                 <div className="h-1.5 w-full bg-gray-900" />
@@ -523,9 +520,6 @@ export default function PassportPage() {
                 </div>
               </article>
             ) : (
-              /* ============================================================ */
-              /* PERSONAL & RESEARCH INSIGHTS TAB                             */
-              /* ============================================================ */
               <section className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border pears-border pears-card p-5">
                   <div>
@@ -633,9 +627,7 @@ export default function PassportPage() {
         )}
       </main>
 
-      {/* ================================================================== */}
-      /* SLIDE-OVER DRAWER: CUSTOMISE LEARNING PASSPORT (ON DEMAND ONLY!)    */
-      /* ================================================================== */
+      {/* Customise Learning Passport Drawer */}
       {customising && (
         <div
           className="fixed inset-0 z-[70] flex justify-end bg-black/35 backdrop-blur-xs print:hidden"

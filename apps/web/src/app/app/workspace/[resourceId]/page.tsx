@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -29,6 +30,8 @@ import {
   MessageSquare,
   FileText,
   PlayCircle,
+  PenLine,
+  Lock,
 } from 'lucide-react';
 import type {
   OutputFormat,
@@ -44,6 +47,11 @@ import { LanguageToggle } from '@/components/LanguageToggle';
 import { AuthModal } from '@/components/AuthModal';
 import { ArtifactCanvas } from '@/components/ArtifactCanvas';
 import { SourceViewer, type SourceJumpTarget } from '@/components/SourceViewer';
+
+const WorkspaceDocEditor = dynamic(
+  () => import('@/components/WorkspaceDocEditor').then((m) => m.WorkspaceDocEditor),
+  { ssr: false }
+);
 import { useAccessibility } from '@/lib/accessibility/theme-context';
 import { useAuth } from '@/lib/firebase/auth-context';
 import {
@@ -97,10 +105,12 @@ export default function WorkspacePage() {
   const [busy, setBusy] = useState(false);
   const [streamingText, setStreamingText] = useState('');
 
-  // Two independently collapsible & expandable panels
+  // Two independently collapsible & expandable panels (+ non-disruptive Open-Source Docs studio)
   const [leftTab, setLeftTab] = useState<'chat' | 'source'>('chat');
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(false);
+  const [rightMode, setRightMode] = useState<'artifacts' | 'doc'>('artifacts');
+  const [independentDocLocked, setIndependentDocLocked] = useState(false);
   const [layoutMode, setLayoutMode] = useState<PanelLayoutMode>('split');
   const [savedNotice, setSavedNotice] = useState(false);
 
@@ -129,14 +139,24 @@ export default function WorkspacePage() {
 
       if (existing) {
         setSession(existing);
-        if (existing.artifacts.length > 0) {
+        const wantDoc = searchParams.get('panel') === 'doc';
+        if (wantDoc) {
+          setRightMode('doc');
+          setRightOpen(true);
+          if (!existing.content.trim()) {
+            setLayoutMode('output_full');
+          } else {
+            setLayoutMode('split');
+          }
+        } else if (existing.artifacts.length > 0) {
+          setRightMode('artifacts');
           setRightOpen(true);
           setLayoutMode('split');
         }
       }
     }
     if (resourceId) void hydrate();
-  }, [resourceId]);
+  }, [resourceId, searchParams]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: prefs.reducedMotion ? 'auto' : 'smooth' });
@@ -182,7 +202,7 @@ export default function WorkspacePage() {
   });
 
   const handleTriggerFormat = async (format: OutputFormat, extraInstruction = '') => {
-    if (!session || busy) return;
+    if (!session || busy || independentDocLocked) return;
     setBusy(true);
     setStreamingText('');
     setLeftTab('chat');
@@ -227,6 +247,7 @@ export default function WorkspacePage() {
 
     await persistSession(updated);
     if (res.artifact) {
+      setRightMode('artifacts');
       setRightOpen(true);
       setLayoutMode('split');
     }
@@ -236,7 +257,7 @@ export default function WorkspacePage() {
   const handleSendChat = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = input.trim();
-    if (!text || !session || busy) return;
+    if (!text || !session || busy || independentDocLocked) return;
 
     setInput('');
     setBusy(true);
@@ -291,6 +312,7 @@ export default function WorkspacePage() {
 
     await persistSession(updated);
     if (res.artifact) {
+      setRightMode('artifacts');
       setRightOpen(true);
       setLayoutMode('split');
     }
@@ -375,7 +397,8 @@ export default function WorkspacePage() {
   }
 
   const hasArtifacts = session.artifacts.length > 0;
-  const showingRight = rightOpen && hasArtifacts && layoutMode !== 'input_full';
+  const showingRight =
+    rightOpen && (rightMode === 'doc' || hasArtifacts) && layoutMode !== 'input_full';
   const showingLeft = leftOpen && layoutMode !== 'output_full';
 
   // Width calculation: Output is much bigger (62%) by default; Input can expand to 62% or 100% for PDF/YouTube!
@@ -422,10 +445,11 @@ export default function WorkspacePage() {
             </button>
           )}
 
-          {hasArtifacts && !showingRight && (
+          {hasArtifacts && (!showingRight || rightMode === 'doc') && (
             <button
               type="button"
               onClick={() => {
+                setRightMode('artifacts');
                 setRightOpen(true);
                 setLayoutMode('split');
               }}
@@ -435,6 +459,34 @@ export default function WorkspacePage() {
               <span>{copy.workspace.outputBtn(session.artifacts.length)}</span>
             </button>
           )}
+
+          {/* Non-Disruptive Open-Source Writing & Provenance Doc Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              if (showingRight && rightMode === 'doc') {
+                if (hasArtifacts) {
+                  setRightMode('artifacts');
+                } else {
+                  setRightOpen(false);
+                  setLeftOpen(true);
+                  setLayoutMode('split');
+                }
+              } else {
+                setRightMode('doc');
+                setRightOpen(true);
+                setLayoutMode(session.content.trim() ? 'split' : 'output_full');
+              }
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              showingRight && rightMode === 'doc'
+                ? 'border-gray-900 bg-gray-900 text-white'
+                : 'pears-border pears-card pears-text-body hover:border-gray-900'
+            }`}
+          >
+            <PenLine className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{locale === 'ja' ? 'ドキュメント作成' : 'Write Doc'}</span>
+          </button>
 
           <select
             value={readingLevel}
@@ -578,6 +630,25 @@ export default function WorkspacePage() {
                     </button>
                   )}
 
+                  {/* Independent Writing Lock Notice when student locks No-AI Proof in Write Doc */}
+                  {independentDocLocked && (
+                    <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-950">
+                      <Lock className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-700" />
+                      <div className="space-y-0.5">
+                        <p className="font-semibold text-emerald-900">
+                          {locale === 'ja'
+                            ? '独立作成モード中（生成AIロック中）'
+                            : 'Independent Writing Mode Active · Generative AI Paused'}
+                        </p>
+                        <p className="text-[11px] leading-relaxed text-emerald-900/90">
+                          {locale === 'ja'
+                            ? '資料の閲覧・文字サイズ調整・配色配慮はそのまま使えます。AI機能を使う場合は右側のロックを解除してください。'
+                            : 'You can still read your PDF/notes and use font scaling or sensory themes. Unlock No-AI mode in the document bar to re-enable AI.'}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Agent Turn 1: Concise 1-Line Prompt + Clickable Template Format Chips */}
                   <div className="flex gap-3">
                     <div className="mt-0.5 flex-shrink-0">
@@ -600,7 +671,7 @@ export default function WorkspacePage() {
                             <button
                               key={chip.id}
                               type="button"
-                              disabled={busy}
+                              disabled={busy || independentDocLocked}
                               onClick={() => void handleTriggerFormat(chip.id)}
                               className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border pears-border pears-card px-4 py-2 text-sm font-medium pears-text-body transition-all hover:border-gray-900 hover:pears-text disabled:opacity-45"
                             >
@@ -749,13 +820,19 @@ export default function WorkspacePage() {
                       type="text"
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
-                      disabled={busy}
-                      placeholder={copy.workspace.chatPlaceholder}
+                      disabled={busy || independentDocLocked}
+                      placeholder={
+                        independentDocLocked
+                          ? locale === 'ja'
+                            ? '独立作成モード中のためAIチャットは一時停止中です'
+                            : 'AI chat paused during Independent Mode (No-AI proof)'
+                          : copy.workspace.chatPlaceholder
+                      }
                       className="h-10 flex-1 rounded-xl border pears-border pears-card px-3.5 text-xs pears-text placeholder:opacity-55 focus:border-gray-900 focus:outline-none disabled:opacity-50 sm:text-sm"
                     />
                     <button
                       type="submit"
-                      disabled={busy || !input.trim()}
+                      disabled={busy || independentDocLocked || !input.trim()}
                       aria-label="Send"
                       className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-900 text-white transition-colors hover:bg-gray-800 disabled:opacity-40"
                     >
@@ -768,30 +845,49 @@ export default function WorkspacePage() {
           </section>
         )}
 
-        {/* PANEL 2: Much Bigger Right Output Canvas (62% Default, Collapsible & Full-Screen Expandable) */}
+        {/* PANEL 2: Right Output Canvas OR Open-Source Tiptap Document Studio */}
         {showingRight && (
           <div className="flex-1 overflow-hidden">
-            <ArtifactCanvas
-              artifacts={session.artifacts}
-              activeArtifactId={session.activeArtifactId || null}
-              onSelectArtifact={(id) =>
-                setSession((s) => (s ? { ...s, activeArtifactId: id } : s))
-              }
-              onClose={() => {
-                setRightOpen(false);
-                setLayoutMode('split');
-                setLeftOpen(true);
-              }}
-              expandedFull={layoutMode === 'output_full'}
-              onToggleExpandFull={() =>
-                setLayoutMode((m) => (m === 'output_full' ? 'split' : 'output_full'))
-              }
-              onUpdateArtifactPayload={handleUpdateArtifactPayload}
-              onRegenerateAudioVoice={(voice) =>
-                void handleTriggerFormat('audio', `Use voice ${voice} for a calm walkthrough`)
-              }
-              onJumpToCitation={handleJumpToCitation}
-            />
+            {rightMode === 'doc' ? (
+              <WorkspaceDocEditor
+                workspaceId={session.id}
+                defaultTitle={session.title}
+                independentLocked={independentDocLocked}
+                onToggleIndependentLock={(locked) => setIndependentDocLocked(locked)}
+                onRequestSignIn={() => setAuthModalOpen(true)}
+                onClose={() => {
+                  if (hasArtifacts) {
+                    setRightMode('artifacts');
+                  } else {
+                    setRightOpen(false);
+                    setLeftOpen(true);
+                    setLayoutMode('split');
+                  }
+                }}
+              />
+            ) : (
+              <ArtifactCanvas
+                artifacts={session.artifacts}
+                activeArtifactId={session.activeArtifactId || null}
+                onSelectArtifact={(id) =>
+                  setSession((s) => (s ? { ...s, activeArtifactId: id } : s))
+                }
+                onClose={() => {
+                  setRightOpen(false);
+                  setLayoutMode('split');
+                  setLeftOpen(true);
+                }}
+                expandedFull={layoutMode === 'output_full'}
+                onToggleExpandFull={() =>
+                  setLayoutMode((m) => (m === 'output_full' ? 'split' : 'output_full'))
+                }
+                onUpdateArtifactPayload={handleUpdateArtifactPayload}
+                onRegenerateAudioVoice={(voice) =>
+                  void handleTriggerFormat('audio', `Use voice ${voice} for a calm walkthrough`)
+                }
+                onJumpToCitation={handleJumpToCitation}
+              />
+            )}
           </div>
         )}
       </div>

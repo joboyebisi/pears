@@ -350,6 +350,13 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Shared Verifiable Provenance Docs (/sharedDocs/{shareId}):
+    // Strictly mediated through Firebase Admin SDK (/api/docs/share) so unshared provenance
+    // fields and author UIDs/emails are never directly exposed to client SDK queries.
+    match /sharedDocs/{shareId} {
+      allow read, write: if false;
+    }
+
     // Default deny everything else
     match /{document=**} {
       allow read, write: if false;

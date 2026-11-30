@@ -12,6 +12,8 @@ import {
   BookMarked,
   Clock,
   FileText,
+  FileUp,
+  PenLine,
 } from 'lucide-react';
 import { estimateTokenCount, type LocalNote, type SourceType } from '@pears/shared';
 import { Navbar } from '@/components/Navbar';
@@ -34,7 +36,8 @@ function CaptureHomeInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
-  const { copy } = useAccessibility();
+  const { copy, locale } = useAccessibility();
+  const isJa = locale === 'ja';
   const initialTab = searchParams.get('tab') === 'record' ? 'record' : 'capture';
 
   const [activeTab, setActiveTab] = useState<'capture' | 'record'>(initialTab);
@@ -68,9 +71,11 @@ function CaptureHomeInner() {
     youtubeVideoId?: string;
     fileBlob?: File;
     content: string;
+    queryString?: string;
   }) => {
     const id = `res_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     const nowIso = new Date().toISOString();
+    const qs = params.queryString ? `?${params.queryString}` : '';
 
     const workspaceSession = {
       id,
@@ -89,12 +94,11 @@ function CaptureHomeInner() {
     };
 
     if (!user) {
-      // Guest Mode: allow instant exploration, but require sign-in to permanently save sessions/notes
       if (params.fileBlob) {
         saveGuestFileBlob(id, params.fileBlob, params.fileBlob.name);
       }
       saveGuestWorkspaceSession(workspaceSession);
-      router.push(`/app/workspace/${encodeURIComponent(id)}`);
+      router.push(`/app/workspace/${encodeURIComponent(id)}${qs}`);
       return;
     }
 
@@ -128,7 +132,23 @@ function CaptureHomeInner() {
     await saveWorkspaceSession(workspaceSession);
     void syncNoteToCloud(note);
 
-    router.push(`/app/workspace/${encodeURIComponent(id)}`);
+    router.push(`/app/workspace/${encodeURIComponent(id)}${qs}`);
+  };
+
+  const handleOpenWritingStudio = async () => {
+    setSubmitting(true);
+    setStatusLabel(isJa ? 'ドキュメントスタジオを起動中…' : 'Opening calm writing studio…');
+    try {
+      await openMaterialInWorkspace({
+        title: isJa ? '新しいレポート・課題ドキュメント' : 'New Study Document',
+        sourceType: 'text',
+        content: '',
+        queryString: 'panel=doc',
+      });
+    } catch {
+      setSubmitting(false);
+      setStatusLabel('');
+    }
   };
 
   const handleCaptureSubmit = async (e: React.FormEvent) => {
@@ -217,6 +237,7 @@ function CaptureHomeInner() {
         sourceType,
         fileBlob: file,
         content: text,
+        queryString: sourceType === 'pdf' ? 'adapt=1' : undefined,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not read that file.');
@@ -336,6 +357,52 @@ function CaptureHomeInner() {
               onSaved={(note) => setRecentNotes((prev) => [note, ...prev].slice(0, 4))}
             />
           )}
+        </div>
+
+        {/* Quick-Start Prompt Chips (Self-Service PDF Adaptation & Calm Writing with Provenance) */}
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <label className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border pears-border pears-card px-4 py-2 text-sm font-medium pears-text-body shadow-2xs transition-colors hover:border-gray-900 hover:pears-text">
+            <FileUp className="h-4 w-4 pears-text-muted" />
+            <span>
+              {isJa ? '講義PDFを自分の形式に変換' : 'Adapt a PDF / Lecture Slides'}
+            </span>
+            <input
+              type="file"
+              accept=".pdf"
+              disabled={submitting}
+              onChange={handleFileUpload}
+              className="hidden"
+            />
+          </label>
+
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => void handleOpenWritingStudio()}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border pears-border pears-card px-4 py-2 text-sm font-medium pears-text-body shadow-2xs transition-colors hover:border-gray-900 hover:pears-text disabled:opacity-45"
+          >
+            <PenLine className="h-4 w-4 pears-text-muted" />
+            <span>
+              {isJa ? '作成証明つきドキュメントを書く' : 'Write Doc with Provenance'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab((t) => (t === 'record' ? 'capture' : 'record'))}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border pears-border pears-surface px-4 py-2 text-sm font-medium pears-text-body transition-colors hover:border-gray-900 hover:pears-text"
+          >
+            <Mic className="h-4 w-4 pears-text-muted" />
+            <span>
+              {activeTab === 'record'
+                ? isJa
+                  ? '教材入力に戻る'
+                  : 'Back to Material Input'
+                : isJa
+                  ? 'ライブ講義を録音'
+                  : 'Record Live Lecture'}
+            </span>
+          </button>
         </div>
 
         {/* Recent Notes — Only shown when notes exist */}
