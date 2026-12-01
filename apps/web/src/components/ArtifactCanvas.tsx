@@ -33,11 +33,13 @@ import type {
   DiagramPayload,
   Interactive3DScenePayload,
   QuickCheckPayload,
+  SocraticTutorPayload,
   SourceCitation,
   SyllabusDeadlinesPayload,
   WorkspaceArtifact,
 } from '@pears/shared';
 import { EditorialDiagramViewer } from '@/components/EditorialDiagramViewer';
+import { SocraticTutorViewer } from '@/components/SocraticTutorViewer';
 
 const Interactive3DViewer = dynamic(
   () => import('@/components/Interactive3DViewer').then((m) => m.Interactive3DViewer),
@@ -61,6 +63,7 @@ import {
 interface ArtifactCanvasProps {
   artifacts: WorkspaceArtifact[];
   activeArtifactId: string | null;
+  resourceContent?: string;
   onSelectArtifact: (id: string) => void;
   onClose: () => void;
   expandedFull: boolean;
@@ -324,6 +327,7 @@ function QuickCheckView({
 export function ArtifactCanvas({
   artifacts,
   activeArtifactId,
+  resourceContent = '',
   onSelectArtifact,
   onClose,
   expandedFull,
@@ -849,6 +853,18 @@ export function ArtifactCanvas({
       return (
         <QuickCheckView
           payload={active.payload as QuickCheckPayload}
+          onJumpToCitation={onJumpToCitation}
+        />
+      );
+    }
+
+    if (active.type === 'socratic_tutor') {
+      return (
+        <SocraticTutorViewer
+          payload={active.payload as SocraticTutorPayload}
+          resourceContent={resourceContent}
+          readingLevel={active.readingLevel || 'everyday'}
+          onUpdatePayload={(next) => onUpdateArtifactPayload?.(active.id, next)}
           onJumpToCitation={onJumpToCitation}
         />
       );

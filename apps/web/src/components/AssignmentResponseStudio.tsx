@@ -342,7 +342,7 @@ export function AssignmentResponseStudio({
           ? 'Prompt simplified (accessibility)'
           : helperMode === 'translate_prompt'
             ? 'Prompt translated (accessibility)'
-            : 'Socratic feedback check (disclosed)';
+            : 'Socratic coaching question (0 answer text written by AI)';
 
       setMetrics((prev) => ({
         ...prev,

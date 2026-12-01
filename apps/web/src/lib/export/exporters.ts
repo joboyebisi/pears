@@ -129,6 +129,27 @@ export function artifactToMarkdown(artifact: WorkspaceArtifact): string {
     return lines.join('\n');
   }
 
+  if (artifact.type === 'socratic_tutor') {
+    const p = artifact.payload as {
+      topic: string;
+      subskills?: Array<{ title: string; mastery: string; summary?: string }>;
+      history?: Array<{ question: string; studentAnswer: string; coachFeedback: string }>;
+    };
+    lines.push(`## Subskill Map: ${p.topic}`, '');
+    for (const s of p.subskills || []) {
+      lines.push(`- **${s.title}** (${s.mastery.replace('_', ' ')})${s.summary ? ` — ${s.summary}` : ''}`);
+    }
+    if (p.history?.length) {
+      lines.push('', '## Guided Practice Log');
+      p.history.forEach((h, i) => {
+        lines.push(`${i + 1}. **Q:** ${h.question}`);
+        lines.push(`   - **My answer:** ${h.studentAnswer}`);
+        lines.push(`   - **Coach note:** ${h.coachFeedback}`);
+      });
+    }
+    return lines.join('\n');
+  }
+
   if (artifact.type === 'quick_check') {
     const p = artifact.payload as {
       topic: string;
@@ -218,6 +239,19 @@ export function artifactToAnkiCsv(artifact: WorkspaceArtifact): string {
     };
     for (const o of p.objects || []) {
       if (o.label && o.description) cards.push([`3D Part: ${o.label}`, o.description]);
+    }
+  } else if (artifact.type === 'socratic_tutor') {
+    const p = artifact.payload as {
+      subskills?: Array<{ title: string; summary?: string }>;
+      history?: Array<{ question: string; coachFeedback: string }>;
+    };
+    for (const h of p.history || []) {
+      if (h.question && h.coachFeedback) cards.push([h.question, h.coachFeedback]);
+    }
+    if (cards.length === 0) {
+      for (const s of p.subskills || []) {
+        if (s.title && s.summary) cards.push([`Explain: ${s.title}`, s.summary]);
+      }
     }
   } else if (artifact.type === 'quick_check') {
     const p = artifact.payload as { prompts: Array<{ question: string; answer: string; hint?: string }> };

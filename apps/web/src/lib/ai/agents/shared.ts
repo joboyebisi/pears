@@ -14,7 +14,8 @@ export type SpecialistAgentName =
   | 'Interactive3DSceneAgent'
   | 'VisualExplainerAgent'
   | 'StemTechnicalAgent'
-  | 'AudioNarrationAgent';
+  | 'AudioNarrationAgent'
+  | 'SocraticTutorAgent';
 
 export interface HarnessContext {
   resourceTitle: string;

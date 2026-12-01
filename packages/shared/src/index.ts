@@ -28,6 +28,7 @@ export const OUTPUT_FORMATS = [
   'tasks',
   'syllabus',
   'quick_check',
+  'socratic_tutor',
   'code',
   'equation',
   'audio',
@@ -598,6 +599,53 @@ export const QuickCheckPayloadSchema = z.object({
 
 export type QuickCheckPayload = z.infer<typeof QuickCheckPayloadSchema>;
 
+// Neurodivergent-Adapted Socratic Tutor (inspired by janestreet/agent_skills/socratic-tutor)
+// Calm growth mastery states ('new' -> 'exploring' -> 'getting_it' -> 'solid') replace punitive numeric scores.
+export const SOCRATIC_MASTERY_LEVELS = ['new', 'exploring', 'getting_it', 'solid'] as const;
+export type SocraticMasteryLevel = (typeof SOCRATIC_MASTERY_LEVELS)[number];
+
+export const SocraticSubskillSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  summary: z.string().default(''),
+  mastery: z.enum(SOCRATIC_MASTERY_LEVELS).nullish().transform((v) => v ?? 'new'),
+  attempts: z.number().int().min(0).nullish().transform((v) => v ?? 0),
+});
+
+export const SocraticQuestionSchema = z.object({
+  prompt: z.string().min(4),
+  gentleHint: z.string().default('Look back at the core definition in your notes.'),
+  workedStep: z.string().default(''),
+  isSpacedReview: z.boolean().nullish().transform((v) => v ?? false),
+  citation: optCitation(),
+});
+
+export const SocraticHistoryTurnSchema = z.object({
+  subskillId: z.string(),
+  question: z.string(),
+  studentAnswer: z.string(),
+  coachFeedback: z.string(),
+  outcome: z.enum(['solid', 'partial', 'skipped']).default('partial'),
+  atIso: z.string(),
+});
+
+export const SocraticTutorPayloadSchema = z.object({
+  topic: z.string().default('Guided Study'),
+  phase: z
+    .enum(['diagnostic', 'guided', 'spaced_review', 'complete'])
+    .nullish()
+    .transform((v) => v ?? 'diagnostic'),
+  subskills: z.array(SocraticSubskillSchema).min(2).max(8),
+  activeSubskillId: z.string(),
+  currentQuestion: SocraticQuestionSchema,
+  history: z
+    .array(SocraticHistoryTurnSchema)
+    .nullish()
+    .transform((v) => v ?? []),
+});
+
+export type SocraticTutorPayload = z.infer<typeof SocraticTutorPayloadSchema>;
+
 export const CodeExplainerPayloadSchema = z.object({
   language: z.string().default('python'),
   summary: z.string().default('Annotated code walkthrough'),
@@ -656,6 +704,7 @@ export type ArtifactType =
   | 'tasks'
   | 'syllabus'
   | 'quick_check'
+  | 'socratic_tutor'
   | 'code'
   | 'equation'
   | 'audio';

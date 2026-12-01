@@ -15,6 +15,7 @@ import { runInteractive3DSceneAgent } from './agents/scene3d-agent';
 import { runVisualExplainerAgent } from './agents/visual-explainer-agent';
 import { runStemTechnicalAgent } from './agents/stem-agent';
 import { runAudioNarrationAgent } from './agents/audio-agent';
+import { runSocraticTutorInitAgent } from './agents/socratic-tutor-agent';
 
 export type { HarnessContext, HarnessRunResult, SpecialistAgentName };
 
@@ -31,6 +32,10 @@ export type { HarnessContext, HarnessRunResult, SpecialistAgentName };
 
 export function detectRequestedFormat(userMessage: string): OutputFormat | 'chat' {
   const lower = userMessage.toLowerCase();
+  // Intent Guard (from janestreet/agent_skills/socratic-tutor):
+  // Only activate Socratic Tutor on explicit teaching/drilling intent, never on casual factual queries.
+  if (/(socratic|teach me|tutor me|drill me|coach me|guide me through|対話チューター|ソクラテス|一緒に解く|特訓)/.test(lower))
+    return 'socratic_tutor';
   if (/(3d|three\.?js|spatial|rotate|exploded view|molecule model|立体|3dモデル|三次元)/.test(lower))
     return 'interactive_3d';
   if (/(syllabus|due date|deadlines|calendar|ics|semester schedule|シラバス|締切|締め切り|提出期限|日程)/.test(lower))
@@ -84,6 +89,9 @@ export async function runFormatTool(
     case 'tasks':
     case 'syllabus':
       return runStemTechnicalAgent(format, ctx, extraInstruction);
+
+    case 'socratic_tutor':
+      return runSocraticTutorInitAgent(ctx, extraInstruction);
 
     case 'audio':
       return runAudioNarrationAgent(ctx, extraInstruction);

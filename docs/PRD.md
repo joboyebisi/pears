@@ -689,6 +689,16 @@ Rather than relying on high-false-positive AI text detectors (which disproportio
 - **Ordered High-Visibility Format Grid (Web + Android):** Organized all 12 adaptation buttons into 3 clear scannable categories (`1. Understand & Listen`, `2. Visualize & Explore in 3D`, `3. STEM Tools & Action Plan`) with `min-h-[52px]` high-contrast cards on Web and matching grouped chips + deep-link handoff (`?autoFormat=diagram` / `?autoFormat=interactive_3d`) on Android.
 - **Streamlined 3-Tab Landing & Memorable Course Invite Governance:** Replaced the old 2-tab landing bar on Web & Android with 3 clean core tabs (**Adapt a PDF / Lecture Slides / YT Video** | **Write Doc with Provenance** | **Record Live Lecture**). Courses now generate human-friendly code-embedded invite links (`/join/COMP204-K7M9`), with lecturer-controlled **Open vs. Private (Approval Required)** RBAC, **Admit / Reject / Remove** roster actions, and 1-click **Rotate Code & Link**.
 
+### 17.7 Neurodivergent-Adapted Socratic Tutor Agent & Assignment Integrity Coaching
+Informed by Jane Street's `socratic-tutor` skill architecture (`janestreet/agent_skills/socratic-tutor`) and adapted specifically for ADHD, autistic, dyslexic, and international STEM learners:
+- **7th Specialist Agent (`SocraticTutorAgent` in `apps/web/src/lib/ai/agents/socratic-tutor-agent.ts`):**
+  - **Strict Intent Guard:** Activates *only* when the learner explicitly clicks the **Socratic Tutor** chip or asks to be coached/drilled (`socratic`, `teach me`, `tutor me`, `drill me`, `対話チューター`, `ソクラテス`, `一緒に解く`) — never ambushing casual factual questions.
+  - **Visual Subskill Map (Zero-Shame Growth States):** Decomposes any uploaded PDF, lecture transcript, or YouTube video into 4–6 concrete STEM subskills tracked with calm growth states (`New` → `Exploring` → `Getting It` → `Solid`) instead of stressful numeric grades or streaks.
+  - **Calm 1-Question-at-a-Time Loop with Escape Hatches (`SocraticTutorViewer.tsx`):** Strictly 1 short, concrete question per turn, with clickable source citations (`§ p. N` / `▶ MM:SS`), `Gentle Hint`, `Show Worked Step`, `Skip for now`, warm intuition-first feedback, gentle opt-in spaced review check-ins, and Markdown / Anki `.csv` export.
+- **Upgraded Assignment Studio Socratic Coach (`course-agents.ts` & `AssignmentResponseStudio.tsx`):** On Level 3 (`ai_assisted_disclosed`) assignments, `socratic_hint` enforces a strict no-answer-handout policy (1 guiding question + 1 next-step thought nudge, zero draft text written by AI) and records `"Socratic coaching question (0 answer text written by AI)"` in the student's Provenance Receipt.
+- **Android Mobile Parity (`MainActivity.kt`):** Adds an on-device **Socratic Tutor** chip (4 subskills + 1 guiding question + gentle hint via Gemini Nano / Hybrid AI) and a synced **Subskill Map (Web)** deep-link (`?autoFormat=socratic_tutor`).
+
+
 
 
 

@@ -1193,6 +1193,46 @@ fun PearsAndroidApp(
                                     label = { Text(label, fontWeight = FontWeight.Medium) }
                                 )
                             }
+
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        val socraticPrompt = if (isJa) {
+                                            "あなたは神経多様性学生・留学生向けの穏やかなソクラテス式STEMチューターです。答えをすぐ教えず、(1)この教材の重要サブスキルを4つ箇条書きで示し、(2)理解を深めるためのやさしい質問を1つだけ出し、(3)短いヒントを1行添えてください：\n\n${current.transcriptText}"
+                                        } else {
+                                            "You are a calm Socratic STEM tutor for neurodivergent learners. Do NOT lecture or give away full answers. (1) List 4 concise subskills from this material, (2) ask strictly ONE short guiding question to check intuition, and (3) include a 1-sentence Gentle Hint:\n\n${current.transcriptText}"
+                                        }
+                                        val res = aiEngine.generateAccessibleOutput(
+                                            prompt = socraticPrompt,
+                                            preferOnDevice = true
+                                        )
+                                        aiOutput = res.text
+                                        executionBadge = if (res.source == ExecutionSource.ON_DEVICE_NANO) {
+                                            if (isJa) "端末内 · SocraticTutorAgent" else "On-Device · SocraticTutorAgent"
+                                        } else {
+                                            "Cloud · SocraticTutorAgent"
+                                        }
+                                        busy = false
+                                    }
+                                },
+                                label = { Text(if (isJa) "対話チューター" else "Socratic Tutor", fontWeight = FontWeight.Medium) }
+                            )
+
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    scope.launch {
+                                        syncRepo.pushNote(current)
+                                        val langParam = if (isJa) "&lang=ja" else ""
+                                        val url = "$PEARS_WEB_BASE/app/workspace/${Uri.encode(current.id)}?autoFormat=socratic_tutor$langParam"
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                    }
+                                },
+                                leadingIcon = { Icon(Icons.Rounded.OpenInBrowser, null, modifier = Modifier.size(16.dp)) },
+                                label = { Text(if (isJa) "対話マップ (Web)" else "Subskill Map (Web)", fontWeight = FontWeight.Medium) }
+                            )
                         }
 
                         if (busy) {

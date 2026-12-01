@@ -109,6 +109,7 @@ const CHIP_GROUPS: Array<{
       { id: 'equation', icon: Sigma, hintEn: 'Formula + symbols', hintJa: '数式と記号' },
       { id: 'code', icon: Code2, hintEn: 'Annotated lines', hintJa: '注釈コード' },
       { id: 'tasks', icon: CheckSquare, hintEn: '5-min starter plan', hintJa: '5分ステップ' },
+      { id: 'socratic_tutor', icon: MessageSquare, hintEn: 'Subskill map + 1 Q', hintJa: '対話1問ずつ' },
       { id: 'quick_check', icon: HelpCircle, hintEn: 'No-stress recall', hintJa: '確認クイズ' },
       { id: 'syllabus', icon: Calendar, hintEn: 'Dates + .ics export', hintJa: '締切カレンダー' },
     ],
@@ -192,12 +193,12 @@ export default function WorkspacePage() {
     endRef.current?.scrollIntoView({ behavior: prefs.reducedMotion ? 'auto' : 'smooth' });
   }, [session?.messages, streamingText, prefs.reducedMotion]);
 
-  // Auto-trigger requested format when deep-linking from Syllabus upload or Android 3D/Diagram handoff
+  // Auto-trigger requested format when deep-linking from Syllabus upload or Android handoff
   useEffect(() => {
     const autoFmt = searchParams.get('autoFormat') as OutputFormat | null;
     if (
       autoFmt &&
-      ['syllabus', 'diagram', 'interactive_3d', 'bullets', 'steps', 'table'].includes(autoFmt) &&
+      ['syllabus', 'diagram', 'interactive_3d', 'socratic_tutor', 'bullets', 'steps', 'table'].includes(autoFmt) &&
       session &&
       session.artifacts.length === 0 &&
       !autoRanRef.current
@@ -925,6 +926,7 @@ export default function WorkspacePage() {
               <ArtifactCanvas
                 artifacts={session.artifacts}
                 activeArtifactId={session.activeArtifactId || null}
+                resourceContent={session.content}
                 onSelectArtifact={(id) =>
                   setSession((s) => (s ? { ...s, activeArtifactId: id } : s))
                 }

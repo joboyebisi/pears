@@ -256,7 +256,7 @@ service cloud.firestore {
         data.type in [
           'summary', 'table', 'diagram_mermaid', 'diagram_schematic',
           'interactive_3d', 'visual_explainer', 'steps', 'tasks', 'syllabus',
-          'quick_check', 'code', 'equation', 'audio'
+          'quick_check', 'socratic_tutor', 'code', 'equation', 'audio'
         ] &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
         data.payloadJson is string && data.payloadJson.size() <= 400000 &&

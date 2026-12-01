@@ -414,7 +414,7 @@ export async function runAssignmentPolicyHelperAgent(params: {
       ? `Rewrite ONLY the lecturer's assignment prompt below into 3–4 short, concrete bullet points so a student with ADHD/dyslexia understands what is asked. NEVER write any part of the student's answer or solution.`
       : params.mode === 'translate_prompt'
         ? `Faithfully translate ONLY the lecturer's assignment prompt into ${params.targetLanguage === 'ja' ? 'natural Japanese' : 'plain English'}. NEVER solve or answer the prompt.`
-        : `Give 2 short Socratic hints or structural checks on the student's draft below without writing the final answer for them.`;
+        : `Act as a strict Socratic Coach (adapted from Jane Street's socratic-tutor). NEVER write, rewrite, or complete ANY sentence, equation, or code of the student's assignment answer. Validate one thing they did well in <= 12 words, then ask STRICTLY ONE guiding Socratic question (<= 22 words) that helps them discover the next logical improvement themselves.`;
 
   const res = await generateHybridContent({
     systemInstruction: `You are Pears AssignmentPolicyHelperAgent. ${langRule} Strictly obey academic integrity boundaries.`,
